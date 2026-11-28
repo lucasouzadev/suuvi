@@ -27,7 +27,7 @@ import app.suuvi.design.SuuviRadius
 @Composable
 fun TagChip(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        onClick = onClick,
+        onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick),
         modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).semantics {
             this.selected = selected
             role = Role.Button

@@ -39,7 +39,7 @@ struct ShelfView: View {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(items) { item in
-                        Button { onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
+                        Button { Haptics.play(.tap); onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
                     }
                 }
                 if saved.isEmpty {

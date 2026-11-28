@@ -81,7 +81,7 @@ fun EmptySlot(tilt: Float, onClick: () -> Unit = {}, modifier: Modifier = Modifi
                     style = Stroke(width = 1.5.dp.toPx(), pathEffect = dash),
                 )
             }
-            .clickable(onClick = onClick),
+            .clickable(onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Confirm, onClick)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

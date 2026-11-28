@@ -58,8 +58,8 @@ struct CaptureView: View {
         .background(SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
         .confirmationDialog("capture.add", isPresented: $showSource) {
-            if CameraPicker.isAvailable { Button("capture.take") { showCamera = true } }
-            Button("capture.library") { showLibrary = true }
+            if CameraPicker.isAvailable { Button("capture.take") { Haptics.play(.tap); showCamera = true } }
+            Button("capture.library") { Haptics.play(.tap); showLibrary = true }
         }
         .photosPicker(isPresented: $showLibrary, selection: $pick, matching: .images)
         .fullScreenCover(isPresented: $showCamera) { CameraPicker { add($0) }.ignoresSafeArea() }
@@ -87,7 +87,7 @@ struct CaptureView: View {
                     .font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(SuuviColor.textMuted)
-            Button(action: ctaTapped) {
+            Button(action: Haptics.wrap(.confirm, ctaTapped)) {
                 Text(ctaTitle)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SuuviColor.onAccent)

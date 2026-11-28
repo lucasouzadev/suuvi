@@ -34,7 +34,7 @@ fun FooterBar(
             IconAction(R.drawable.ic_inbox, stringResource(R.string.a11y_inbox), onTray)
         }
         OutlinedButton(
-            onClick = onCreate,
+            onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Confirm, onCreate),
             shape = RoundedCornerShape(SuuviRadius.pill),
             border = BorderStroke(1.dp, SuuviColor.border),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = SuuviColor.text),

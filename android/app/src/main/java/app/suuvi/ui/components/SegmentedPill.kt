@@ -28,6 +28,7 @@ fun SegmentedPill(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val track = RoundedCornerShape(SuuviRadius.pill)
     val knob = RoundedCornerShape(SuuviRadius.pill)
     Row(modifier.fillMaxWidth().background(SuuviColor.canvas, track).padding(2.dp)) {
@@ -38,7 +39,7 @@ fun SegmentedPill(
                 base.background(SuuviColor.bg, knob).border(1.dp, SuuviColor.border, knob)
             } else base
             Box(
-                look.clickable(role = Role.Tab) { onSelect(i) },
+                look.clickable(role = Role.Tab) { if (!isSelected) haptics.play(app.suuvi.design.Haptic.Select); onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)

@@ -7,7 +7,7 @@ struct TagChip: View {
     var action: () -> Void = {}
 
     var body: some View {
-        Button(action: action) {
+        Button(action: Haptics.wrap(.tap, action)) {
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
                 .lineLimit(2)

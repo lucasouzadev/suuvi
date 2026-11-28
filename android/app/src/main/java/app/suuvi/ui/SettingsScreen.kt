@@ -64,6 +64,7 @@ object Prefs {
 /** Configuracoes: lista agrupada (perfil, preferencias, sobre). Tudo fica no aparelho. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(Prefs.name(ctx)) }
     var tier by remember { mutableStateOf(Prefs.tier(ctx)) }
@@ -111,7 +112,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.settings_daily), Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
                     Switch(
-                        checked = showDaily, onCheckedChange = { showDaily = it; Prefs.setShowDaily(ctx, it) },
+                        checked = showDaily, onCheckedChange = { haptics.play(app.suuvi.design.Haptic.Select); showDaily = it; Prefs.setShowDaily(ctx, it) },
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = SuuviColor.accent, checkedThumbColor = SuuviColor.bg,
                             uncheckedTrackColor = SuuviColor.border, uncheckedThumbColor = SuuviColor.bg,

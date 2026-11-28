@@ -48,6 +48,7 @@ fun FacesStrip(
     onMove: (from: Int, to: Int) -> Unit, onReplace: (Int) -> Unit, onRemove: (Int) -> Unit, onAdd: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val haptics = app.suuvi.design.rememberHaptics()
     val shape = RoundedCornerShape(SuuviRadius.md)
     var menuFor by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
@@ -59,7 +60,7 @@ fun FacesStrip(
                     val faceLabel = stringResource(R.string.faces_face, i + 1)
                     var cell = Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)
                     if (face != null || (editable && i == faces.size)) cell = cell.border(1.dp, SuuviColor.border, shape)
-                    if (face != null && editable) cell = cell.clickable { menuFor = i }
+                    if (face != null && editable) cell = cell.clickable { haptics.play(app.suuvi.design.Haptic.Tap); menuFor = i }
                     Box(cell, contentAlignment = Alignment.Center) {
                         if (face != null) {
                             val bmp = remember(face) { android.graphics.BitmapFactory.decodeFile(ImageStore.file(ctx, face).path)?.asImageBitmap() }
@@ -67,7 +68,7 @@ fun FacesStrip(
                             Text("${i + 1}", Modifier.align(Alignment.TopStart).padding(SuuviSpace.s1), fontSize = 12.sp, color = SuuviColor.textMuted)
                         } else if (editable && i == faces.size) {
                             val addLabel = stringResource(R.string.faces_add)
-                            Text("+", Modifier.clickable { onAdd() }.fillMaxSize().semantics { contentDescription = addLabel }, fontSize = 24.sp, color = SuuviColor.textMuted)
+                            Text("+", Modifier.clickable { haptics.play(app.suuvi.design.Haptic.Confirm); onAdd() }.fillMaxSize().semantics { contentDescription = addLabel }, fontSize = 24.sp, color = SuuviColor.textMuted)
                         }
                     }
                     DropdownMenu(expanded = menuFor == i, onDismissRequest = { menuFor = null }) {
@@ -80,6 +81,7 @@ fun FacesStrip(
                             }
                             DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
                                 menuFor = null
+                                haptics.play(if (a == "remove") app.suuvi.design.Haptic.Destructive else app.suuvi.design.Haptic.Select)
                                 when (a) {
                                     "left" -> onMove(i, i - 1)
                                     "right" -> onMove(i, i + 1)

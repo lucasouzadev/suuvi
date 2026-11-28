@@ -7,7 +7,7 @@ struct FooterBar: View {
 
     var body: some View {
         ZStack {
-            Button(action: onCreate) {
+            Button(action: Haptics.wrap(.confirm, onCreate)) {
                 Text("action.create")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SuuviColor.text)

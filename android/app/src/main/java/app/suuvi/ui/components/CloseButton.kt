@@ -19,7 +19,7 @@ import app.suuvi.design.SuuviColor
 /** Botao fechar: X em circulo cinza (visual de 32dp, toque de 48dp). `flat`: so o X, sem circulo. */
 @Composable
 fun CloseButton(onClick: () -> Unit, flat: Boolean = false) {
-    IconButton(onClick = onClick) {
+    IconButton(onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick)) {
         Box(Modifier.size(32.dp).background(if (flat) Color.Transparent else SuuviColor.canvas, CircleShape), contentAlignment = Alignment.Center) {
             Icon(
                 painterResource(R.drawable.ic_x), stringResource(R.string.a11y_close),

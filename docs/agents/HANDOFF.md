@@ -10,10 +10,12 @@
   - chipRows fixture + rule + tests (iOS/Android); chips wrap; flat X; version label/chevron removed from FooterBar.
   - Hide empty "@" and epoch-0 date; Shelf helper only when no saved pieces.
   - NOT done: "de Minha coleção" title wording and coin->thumbnail rows (need real folders, slice 5).
-- Slices 2-6 pending: haptics; Collection screen icons/tint/glass; Shelf "…" menu grid/list; folders + sheet editing; place text + current location.
+- Slice 2 (haptics): done, committed. Haptics.swift/Haptics.kt + docs/HAPTICS.md; wired in shared components and screens. Physical-only feel; CI proves compile only.
+  - Risk: HapticFeedbackType names (Confirm/Reject/SegmentTick/TextHandleMove) unverified on Compose BOM 2025.12.00.
+- Slices 3-6 pending: Collection screen icons/tint/glass; Shelf "…" menu grid/list; folders + sheet editing; place text + current location.
 
 ## Next step
-Check CI of slice 1, then slice 2 (Haptics.swift/Haptics.kt + mapping table), fixtures first for slices 4-5.
+Check CI of slices 1-2, then slice 3 (Collection screen). Fixtures first for slices 4-5.
 
 ## Risks
 - No local SDK: CI is the only compile proof (TagChip.kt/FooterBar.kt imports unverified).

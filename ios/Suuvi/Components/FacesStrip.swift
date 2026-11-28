@@ -36,7 +36,7 @@ struct FacesStrip: View {
                 thumb(i).accessibilityLabel(Text(String(format: NSLocalizedString("faces.face", comment: ""), i + 1)))
             }
         } else if editable && i == faces.count {
-            Button(action: onAdd) {
+            Button(action: Haptics.wrap(.confirm, onAdd)) {
                 SuuviIcon(name: "ic_plus", size: 20).foregroundStyle(SuuviColor.textMuted)
                     .frame(maxWidth: .infinity).aspectRatio(0.9, contentMode: .fit)
                     .overlay(shape.stroke(SuuviColor.border, lineWidth: 1))
@@ -50,10 +50,10 @@ struct FacesStrip: View {
     @ViewBuilder private func menuItems(_ i: Int) -> some View {
         ForEach(FaceRules.actions(index: i, count: faces.count), id: \.self) { a in
             switch a {
-            case "left": Button("faces.left") { onMove(i, i - 1) }
-            case "right": Button("faces.right") { onMove(i, i + 1) }
-            case "replace": Button("faces.replace") { onReplace(i) }
-            case "remove": Button("faces.remove", role: .destructive) { onRemove(i) }
+            case "left": Button("faces.left") { Haptics.play(.select); onMove(i, i - 1) }
+            case "right": Button("faces.right") { Haptics.play(.select); onMove(i, i + 1) }
+            case "replace": Button("faces.replace") { Haptics.play(.select); onReplace(i) }
+            case "remove": Button("faces.remove", role: .destructive) { Haptics.play(.destructive); onRemove(i) }
             default: EmptyView()
             }
         }

@@ -56,6 +56,7 @@ import java.time.format.FormatStyle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
+    val haptics = app.suuvi.design.rememberHaptics()
     var segment by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val date = LocalDate.ofEpochDay(detail.folder.lastUsedEpochDay)
@@ -70,11 +71,12 @@ fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = { haptics.play(app.suuvi.design.Haptic.Tap); onDismiss() }) {
                     Icon(painterResource(R.drawable.ic_x), stringResource(R.string.a11y_close), tint = SuuviColor.text)
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = {
+                    haptics.play(app.suuvi.design.Haptic.Tap)
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, "${detail.folder.name} #${detail.folder.number}")
@@ -105,7 +107,7 @@ fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
                 labels.forEachIndexed { i, label ->
                     SegmentedButton(
                         selected = segment == i,
-                        onClick = { segment = i },
+                        onClick = { if (segment != i) haptics.play(app.suuvi.design.Haptic.Select); segment = i },
                         shape = SegmentedButtonDefaults.itemShape(index = i, count = labels.size),
                     ) { Text(label) }
                 }

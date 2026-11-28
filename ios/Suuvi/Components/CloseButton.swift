@@ -6,7 +6,7 @@ struct CloseButton: View {
     var action: () -> Void = {}
 
     var body: some View {
-        Button(action: action) {
+        Button(action: Haptics.wrap(.tap, action)) {
             SuuviIcon(name: "ic_x", size: 16)
                 .foregroundStyle(SuuviColor.textMuted)
                 .frame(width: 32, height: 32)

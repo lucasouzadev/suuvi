@@ -60,11 +60,11 @@ struct CollectionView: View {
                         ForEach(0..<filled.count, id: \.self) { i in
                             if filled[i] {
                                 PieceCard(piece: d.pieces[i], tilt: CollectionRules.tilt(i))
-                                    .onTapGesture { onPiece(d.pieces[i]) }
+                                    .onTapGesture { Haptics.play(.tap); onPiece(d.pieces[i]) }
                                     .contextMenu {
                                         if d.pieces[i].saved {
-                                            Button("piece.edit") { onEdit(d.pieces[i]) }
-                                            Button("piece.delete", role: .destructive) { pendingDelete = d.pieces[i] }
+                                            Button("piece.edit") { Haptics.play(.tap); onEdit(d.pieces[i]) }
+                                            Button("piece.delete", role: .destructive) { Haptics.play(.destructive); pendingDelete = d.pieces[i] }
                                         }
                                     }
                             } else {
@@ -83,7 +83,7 @@ struct CollectionView: View {
             // So para o CI (-startRoute collection5): abre rolado ate o fim para mostrar a 3a linha da grade.
             .defaultScrollAnchor(UserDefaults.standard.string(forKey: "startRoute") == "collection5" ? .bottom : .top)
             ZStack {
-                Button(action: onAdd) {
+                Button(action: Haptics.wrap(.confirm, onAdd)) {
                     Text("collection.add")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(SuuviColor.text)
@@ -110,7 +110,7 @@ struct CollectionView: View {
         .sheet(isPresented: $showProfile) { CollectionProfileView(detail: d) }
         .confirmationDialog("delete.title", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                             titleVisibility: .visible, presenting: pendingDelete) { p in
-            Button("delete.confirm", role: .destructive) { delete(p) }
+            Button("delete.confirm", role: .destructive) { Haptics.play(.destructive); delete(p) }
         } message: { _ in Text("delete.message") }
         .onAppear(perform: debugAsk)
         .onChange(of: saved.count) { debugAsk() }

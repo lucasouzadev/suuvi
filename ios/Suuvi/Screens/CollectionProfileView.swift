@@ -22,6 +22,7 @@ struct CollectionProfileView: View {
                         Text("profile.details").tag(1)
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: segment) { Haptics.play(.select) }
                     content
                 }
                 .padding(.horizontal, SuuviSpace.s5)
@@ -31,7 +32,7 @@ struct CollectionProfileView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { SuuviIcon(name: "ic_x", size: 20) }
+                    Button { Haptics.play(.tap); dismiss() } label: { SuuviIcon(name: "ic_x", size: 20) }
                         .accessibilityLabel("a11y.close")
                 }
                 ToolbarItem(placement: .topBarTrailing) {

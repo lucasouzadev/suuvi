@@ -27,7 +27,7 @@ import app.suuvi.ui.BadgeChip
 /** Linha da lista: barra, chip letra+emoji, @lugar, letra do formato, #n e status. */
 @Composable
 fun ShelfRow(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(modifier.fillMaxWidth().clickable(onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick))) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -16,7 +16,7 @@ struct FoldersView: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: SuuviSpace.s3) {
                     ForEach(items) { item in
-                        Button { onOpen(item.id) } label: { FolderCard(item: item) }.buttonStyle(.plain)
+                        Button { Haptics.play(.tap); onOpen(item.id) } label: { FolderCard(item: item) }.buttonStyle(.plain)
                     }
                 }
             }

@@ -32,6 +32,7 @@ import app.suuvi.ui.components.FooterBar
 /** Tela de Pastas: grade de 2 colunas com as colecoes, da mais usada para a menos usada. */
 @Composable
 fun FoldersScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val context = androidx.compose.ui.platform.LocalContext.current
     val saved by remember { app.suuvi.data.SuuviDb.get(context).dao().allSavedPieces() }.collectAsState(initial = emptyList())
     val rows = FolderRules.ordered(SampleData.foldersUsedBy(saved))
@@ -50,7 +51,7 @@ fun FoldersScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
             horizontalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
             verticalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
         ) {
-            items(rows, key = { it.id }) { FolderCard(it, Modifier.clickable { onOpen(it.id) }) }
+            items(rows, key = { it.id }) { FolderCard(it, Modifier.clickable { haptics.play(app.suuvi.design.Haptic.Tap); onOpen(it.id) }) }
         }
         FooterBar()
     }

@@ -79,6 +79,7 @@ import kotlin.math.roundToInt
 /** Captura: ate 4 fotos (camera ou galeria) em grade inclinada; Lift recorta o objeto; depois "Criar peca". */
 @Composable
 fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: Boolean = false, autoBuild: Boolean = false) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos = remember { mutableStateListOf<CapturedPhoto>() }
@@ -164,10 +165,10 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
             title = { Text(stringResource(R.string.capture_add), color = SuuviColor.text) },
             text = {
                 Column {
-                    if (hasCamera) TextButton({ showSource = false; launchCamera() }) {
+                    if (hasCamera) TextButton({ haptics.play(app.suuvi.design.Haptic.Tap); showSource = false; launchCamera() }) {
                         Text(stringResource(R.string.capture_take), color = SuuviColor.text)
                     }
-                    TextButton({ showSource = false; launchPicker() }) {
+                    TextButton({ haptics.play(app.suuvi.design.Haptic.Tap); showSource = false; launchPicker() }) {
                         Text(stringResource(R.string.capture_library), color = SuuviColor.text)
                     }
                 }
@@ -255,6 +256,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
             val ready = stage == CaptureStage.READY
             OutlinedButton(
                 onClick = {
+                    haptics.play(app.suuvi.design.Haptic.Confirm)
                     when (stage) {
                         CaptureStage.READY -> onCreate(app.suuvi.domain.FaceRules.encode(faceList()))
                         CaptureStage.BUILD -> scope.launch { build() }

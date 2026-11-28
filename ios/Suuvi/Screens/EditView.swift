@@ -139,7 +139,7 @@ struct EditView: View {
                 .padding(.top, shownImage == nil ? SuuviSpace.s3 : SuuviSpace.s7)
             }
             Button {
-                if saved { leave() } else { save() }
+                if saved { Haptics.play(.tap); leave() } else { Haptics.play(.confirm); save() }
             } label: {
                 Text(saved ? "edit.done" : "edit.save")
                     .font(.system(size: 17, weight: .semibold))

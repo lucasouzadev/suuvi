@@ -54,6 +54,7 @@ import app.suuvi.ui.components.PillField
 /** Edicao de peca: cascata a esquerda, tres campos em pilula a direita, botao que muda de rotulo ao salvar. */
 @Composable
 fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = false, image: String? = null, pieceId: String? = null, onBack: () -> Unit) {
+    val haptics = app.suuvi.design.rememberHaptics()
     var title by rememberSaveable { mutableStateOf(if (preset) "Moeda de Lisboa" else "") }
     var place by rememberSaveable { mutableStateOf(if (preset) "lisboa" else "") }
     var tag by rememberSaveable { mutableStateOf(if (preset) "viagem" else "") }
@@ -199,7 +200,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
         Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
             OutlinedButton(
                 onClick = {
-                    if (saved) onBack() else save()
+                    if (saved) { haptics.play(app.suuvi.design.Haptic.Tap); onBack() } else { haptics.play(app.suuvi.design.Haptic.Confirm); save() }
                 },
                 enabled = enabled,
                 shape = RoundedCornerShape(SuuviRadius.pill),
