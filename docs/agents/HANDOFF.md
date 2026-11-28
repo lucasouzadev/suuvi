@@ -1,24 +1,25 @@
-# HANDOFF — 2026-11-28 — build 3D model step + faces (tester feedback)
+# HANDOFF — 2026-11-28 — 3D build step + faces + clean app (PR #2)
 
-## Goal
-Owner feedback after testing build 2: no 3D build step after capture, no success screen, faces not visible/editable.
-Owner approved G1 ("yes", 2026-11-28): full flow (≤4 faces stored; Construindo modelo → Modelo pronto with 3D preview; faces visible + editable in Edit: replace/remove/reorder; fixture + DB migration; iOS+Android parity, fixtures first) + extras (raw keys tier.coin / a11y.status.ready on iOS Details, "teste" vs "Teste" capitalization, saved screen title).
+## Goal / approval
+Owner G1 "yes" 2026-11-28: full flow (≤4 faces; Construindo modelo → Modelo pronto + 3D → Continuar; faces editable; fixtures + DB migration; iOS+Android parity) + extras (raw keys iOS, "teste"→"Teste", saved title).
+Owner 2026-11-28: remove mock data, keep one empty default collection "Minha coleção" (id f1), no new create-collection flow. Validate via PR only to trigger CI. Owner merged PR #2 himself/herself at 15:18Z (main 0cd3ee9); not merged by the agent.
 
 ## State
-- Commit 871b22a pushed on claude/affectionate-ramanujan-mt2ud6 (not merged, no PR).
-- Done both platforms: FaceRules (+fixtures/faces.json), CaptureStage (fixtures/capture.json), faces column (Room v5 MIGRATION_4_5 / SwiftData optional), FacesStrip, CaptureView/Screen stages, Viewer `embedded`, EditView/EditScreen faces editing, saved title, capitalization write-back, pt-BR/en strings, CI routes `capturebuilt`.
-- NOT PROVEN: nothing compiled locally (no Xcode/Android SDK). CI result pending (ci-watcher running in background). Android raw-key issue not located (iOS cause fixed).
+- PR #2 MERGED by owner 2026-11-28 15:18Z into main (merge commit 0cd3ee9): https://github.com/lucasouzadev/suuvi/pull/2. Merged ≠ deployed ≠ verified; no new tester build yet.
+- Commits: 871b22a feature, 16ee512 mock removal, 0600d8c iOS fix (FaceRules.encode `map(String.init)` on [String] = "Ambiguous use of 'init'").
+- CI finding: ci.yml runs only on pull_request / push to main (no workflow_dispatch); feature-branch pushes run nothing.
+- CI run 46157162839 (16ee512): iOS FAIL (init ambiguity), rest PASS. Run 46158124633 (0600d8c): tokens+fixtures PASS, android tests+apk PASS, android emulator PASS, iOS tests PASS, iOS screenshot step PASS (job finishing at last check). Artifacts: app-debug-apk, android-screens, ios-screens.
+- NOT PROVEN: ios-screens / android-screens artifacts NOT inspected (gh not authenticated here, download failed); no physical device test; Room v5 / SwiftData migration only by CI unit build.
 
-## Leftovers (owner-approved to defer)
-- Empty Tag/Nota check marks; sample data in tester build; placeholder app icon (#F2B45A).
-- iOS SDK warning (iOS 27 SDK from Apr 2027). ASC build 2 processing never queried.
-- Merge of feature branch to main: needs owner approval. New tester build/release only on explicit owner order.
+## Leftovers
+- "Minha coleção" hardcoded pt-BR (not localized). Empty Shelf/Search/Folders/Recebidas states unverified visually.
+- Android raw-key issue (a11y/tier) not located. Empty Tag/Nota check marks; placeholder icon; iOS SDK warning; ASC build 2 never queried.
+- seedForCi/DebugSeed and preset "Moeda de Lisboa" left (CI/route only).
 
 ## Next step
-1. Read ci-watcher verdict; self-heal compile errors (fixer-lite, max 2 per cause).
-2. Review ci screenshots ios/android-capturebuilt.png.
-3. Owner: approve merge; order new tester build if wanted.
+1. Inspect ios-screens / android-screens of run 46158124633 (owner can download from the run page).
+2. Owner: order new tester build (version bump = separate commit `chore(release): bump build number`, stop before push).
 
 ## Test list
-- AUTOMATED: unit/fixture tests (faces, capture stage) iOS+Android in CI; capturebuilt + editpiece screenshots.
-- PHYSICAL: capture 1–4 photos → Criar modelo → Construindo → Modelo pronto + 3D → Continuar → saved screen title; Edit: replace/remove/reorder/add face, save, reopen; Lisboa Details tab no raw keys; "teste" → "Teste" consistent; upgrade install keeps old pieces (migration).
+- AUTOMATED: fixture tests (faces, capture) + unit tests iOS/Android; capturebuilt screenshots.
+- PHYSICAL: fresh install shows empty Shelf; capture 1–4 photos → Construindo → Modelo pronto + 3D → Continuar → saved into "Minha coleção"; Edit faces replace/remove/reorder/add; Search/Folders/Recebidas empty states; upgrade install keeps old pieces; "teste"→"Teste"; no raw keys.
