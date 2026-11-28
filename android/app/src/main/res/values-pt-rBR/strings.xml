@@ -25,7 +25,7 @@
     <string name="collection_count">Peças: %1$d</string>
     <string name="collection_add">Adicionar peça</string>
     <string name="collection_caption">Toque em + para adicionar uma peça a esta coleção.</string>
-    <string name="a11y_info">Info da coleção</string>
+    <string name="a11y_info">Editar coleção</string>
     <string name="edit_title">Nova peça</string>
     <string name="edit_field_title">Título</string>
     <string name="edit_field_place">Lugar</string>

@@ -129,8 +129,8 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
                     Box(Modifier.combinedClickable(onClick = { haptics.play(app.suuvi.design.Haptic.Tap); onPiece(piece) }, onLongClick = { if (piece.saved) { haptics.play(app.suuvi.design.Haptic.Select); menuFor = piece.id } })) {
                         PieceCard(piece, CollectionRules.tilt(i))
                         androidx.compose.material3.DropdownMenu(expanded = menuFor == piece.id, onDismissRequest = { menuFor = null }) {
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_edit)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Tap); menuFor = null; onEdit(piece) })
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_delete)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Destructive); menuFor = null; pendingDelete = piece })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_edit)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_pencil), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Tap); menuFor = null; onEdit(piece) })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_delete)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_trash_2), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Destructive); menuFor = null; pendingDelete = piece })
                         }
                     }
                 }
@@ -151,14 +151,13 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
                     fontSize = 15.sp, color = SuuviColor.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            OutlinedButton(
+            androidx.compose.material3.Button(
                 onClick = { haptics.play(app.suuvi.design.Haptic.Confirm); onAdd() },
                 shape = RoundedCornerShape(SuuviRadius.pill),
-                border = BorderStroke(1.dp, SuuviColor.border),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = SuuviColor.text),
+                colors = ButtonDefaults.buttonColors(containerColor = SuuviColor.accent, contentColor = SuuviColor.onAccent),
             ) { Text(stringResource(R.string.collection_add), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
             Box(Modifier.size(48.dp)) {
-                IconAction(R.drawable.ic_info, stringResource(R.string.a11y_info), { showProfile = true })
+                IconAction(R.drawable.ic_pencil, stringResource(R.string.a11y_info), { showProfile = true })
             }
         }
     }

@@ -22,7 +22,7 @@
 "collection.count" = "Peças: %d";
 "collection.add" = "Adicionar peça";
 "collection.caption" = "Toque em + para adicionar uma peça a esta coleção.";
-"a11y.info" = "Info da coleção";
+"a11y.info" = "Editar coleção";
 "edit.title" = "Nova peça";
 "edit.field.title" = "Título";
 "edit.field.place" = "Lugar";

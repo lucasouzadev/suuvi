@@ -12,12 +12,15 @@
   - NOT done: "de Minha coleção" title wording and coin->thumbnail rows (need real folders, slice 5).
 - Slice 2 (haptics): done, committed. Haptics.swift/Haptics.kt + docs/HAPTICS.md; wired in shared components and screens. Physical-only feel; CI proves compile only.
   - Risk: HapticFeedbackType names (Confirm/Reject/SegmentTick/TextHandleMove) unverified on Compose BOM 2025.12.00.
-- Slices 3-6 pending: Collection screen icons/tint/glass; Shelf "…" menu grid/list; folders + sheet editing; place text + current location.
+- CI (draft PR #6, run 46194251924, head 546d307): ALL PASS (tokens+fixtures, ios, android tests+apk, android emulator, GitGuardian). Proves compile + tests for slices 1-2. Haptic names OK on Android.
+- CI runs only on PR and push to main (not branch push): PR #6 is the CI trigger. Do not merge.
+- Slice 3 (Collection screen): icons on menu, pencil replaces info, accent add button (iOS 26 glass + fallback), committed; CI pending.
+- Slices 4-6 pending: Shelf "…" menu grid/list; folders + sheet editing; place text + current location.
 
 ## Next step
-Check CI of slices 1-2, then slice 3 (Collection screen). Fixtures first for slices 4-5.
+Slice 4 (Shelf "…" menu). Fixtures first for slices 4-5.
 
 ## Risks
-- No local SDK: CI is the only compile proof (TagChip.kt/FooterBar.kt imports unverified).
+- No local SDK: CI is the only compile proof.
 - Folders need SwiftData SavedFolder + Room migration (CI-only proof).
 - Liquid Glass needs iOS 26 API; fallback required below.
