@@ -188,7 +188,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
         ) {
             if (stage == CaptureStage.READY) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
-                    Box(Modifier.fillMaxWidth().height(240.dp)) { ViewerScreen("", model, {}, embedded = true, sides = app.suuvi.domain.SolidRules.sideFaces(faceList())) }
+                    Box(Modifier.fillMaxWidth().height(240.dp)) { ViewerScreen("", model, {}, embedded = true, faces = faceList()) }
                     Text(stringResource(R.string.capture_ready_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, textAlign = TextAlign.Center)
                     Text(stringResource(R.string.capture_ready_body, photos.size), fontSize = 15.sp, color = SuuviColor.textMuted, textAlign = TextAlign.Center)
                 }

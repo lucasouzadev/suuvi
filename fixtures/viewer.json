@@ -1,5 +1,5 @@
 {
- "_about": "Casos compartilhados do Visualizador 3D. drag: yaw += dx*0.5; pitch = clamp(pitch - dy*0.5, -85, 85) (graus). zoom: clamp(scale*pinch, 0.5, 4). framing: centro (meio da caixa) e raio (meia diagonal) dos vertices, para enquadrar qualquer malha. frontAffine: matriz (a,b,c,d,tx,ty) que leva pixel da imagem (u,v) a tela: x' = a*u + c*v + tx; y' = b*u + d*v + ty, para a face frontal (z = 0 da malha) com a mesma projecao do desenho (yaw, pitch, escala, enquadramento). Tolerancia 1e-6. Campo opcional 'unit' (padrao 16): unidades da malha por celula da grade; 16 = solido suave (pontos x16), 1 = low-poly (pontos sem escala).",
+ "_about": "Casos compartilhados do Visualizador 3D. drag: yaw += dx*0.5; pitch = clamp(pitch - dy*0.5, -85, 85) (graus). zoom: clamp(scale*pinch, 0.5, 4). framing: centro (meio da caixa) e raio (meia diagonal) dos vertices, para enquadrar qualquer malha. frontAffine: matriz (a,b,c,d,tx,ty) que leva pixel da imagem (u,v) a tela: x' = a*u + c*v + tx; y' = b*u + d*v + ty, para a face frontal (z = 0 da malha) com a mesma projecao do desenho (yaw, pitch, escala, enquadramento). Tolerancia 1e-6. Campo opcional 'unit' (padrao 16): unidades da malha por celula da grade; 16 = solido suave (pontos x16), 1 = low-poly (pontos sem escala). planeAffine: mesma matriz para um plano qualquer da malha, plane = [origem xyz, u xyz, v xyz] (ponto da malha = origem + u*px + v*py). backPlane: plano do verso (foto 4) espelhado em x: box = caixa alfa [x,y,w,h] da foto, bounds = [minX,minY,maxX,maxY] da malha; sx=(maxX-minX)/w, sy=(maxY-minY)/h; origem (maxX+x*sx, minY-y*sy, z), u (-sx,0,0), v (0,sy,0). sidePlane: parede lateral (fotos 2 e 3) projetada ao longo de x: sz=(zBack-zFront)/w; esquerda (left=true, x=minX): origem z = zBack + x*sz, u (0,0,-sz) (direita da foto = frente); direita: origem z = zFront - x*sz, u (0,0,sz); y como no verso. region: triangulo -> 'front' (todos os indices < ring), 'back' (todos >= (rings-1)*ring), 'left' (normal x da malha <= -0.5), 'right' (>= 0.5), senao 'plain'.",
  "drag": [
   {
    "name": "direita",
@@ -274,6 +274,317 @@
     116.78847577293368,
     114.98647702984144
    ]
+  }
+ ],
+ "planeAffine": [
+  {
+   "name": "frente = frontAffine (giro padrao)",
+   "yaw": -30,
+   "pitch": 20,
+   "scale": 1,
+   "size": [
+    300,
+    400
+   ],
+   "frame": [
+    0,
+    0,
+    64,
+    200.0
+   ],
+   "plane": [
+    -512,
+    -512,
+    0,
+    4,
+    0,
+    0,
+    0,
+    4,
+    0
+   ],
+   "expect": [
+    2.598076211353316,
+    -0.513030214988503,
+    0.0,
+    2.8190778623577253,
+    -158.55375505322445,
+    -80.95658849241136
+   ]
+  },
+  {
+   "name": "verso visto de tras",
+   "yaw": 180,
+   "pitch": 0,
+   "scale": 1,
+   "size": [
+    300,
+    300
+   ],
+   "frame": [
+    0,
+    0,
+    32,
+    100.0
+   ],
+   "plane": [
+    96.0,
+    -192.0,
+    64,
+    -1.6,
+    0,
+    0,
+    0,
+    1.6,
+    0
+   ],
+   "expect": [
+    2.4000000000000004,
+    0.0,
+    0.0,
+    2.4000000000000004,
+    6.0,
+    -138.0
+   ]
+  },
+  {
+   "name": "lado esquerdo, giro 60/15",
+   "yaw": 60,
+   "pitch": 15,
+   "scale": 1.5,
+   "size": [
+    320,
+    480
+   ],
+   "frame": [
+    4,
+    -6,
+    24,
+    120.0
+   ],
+   "plane": [
+    -80,
+    -160.0,
+    54.0,
+    0,
+    0,
+    -1.2,
+    0,
+    4.0,
+    0
+   ],
+   "expect": [
+    -2.0784609690826525,
+    0.31058285412302494,
+    0.0,
+    7.7274066103125465,
+    127.96152422706629,
+    -102.92589568116693
+   ]
+  }
+ ],
+ "backPlane": [
+  {
+   "name": "espelhado: borda esquerda da foto vai a maxX",
+   "box": [
+    10,
+    20,
+    100,
+    200
+   ],
+   "bounds": [
+    -80,
+    -160,
+    80,
+    160
+   ],
+   "z": 64,
+   "expect": [
+    96.0,
+    -192.0,
+    64,
+    -1.6,
+    0,
+    0,
+    0,
+    1.6,
+    0
+   ]
+  },
+  {
+   "name": "caixa na origem",
+   "box": [
+    0,
+    0,
+    50,
+    25
+   ],
+   "bounds": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "z": 8,
+   "expect": [
+    100.0,
+    0.0,
+    8,
+    -2.0,
+    0,
+    0,
+    0,
+    2.0,
+    0
+   ]
+  }
+ ],
+ "sidePlane": [
+  {
+   "name": "esquerdo: direita da foto e a frente (z=0)",
+   "left": true,
+   "box": [
+    5,
+    0,
+    40,
+    80
+   ],
+   "yRange": [
+    -160,
+    160
+   ],
+   "x": -80,
+   "zRange": [
+    0,
+    48
+   ],
+   "expect": [
+    -80,
+    -160.0,
+    54.0,
+    0,
+    0,
+    -1.2,
+    0,
+    4.0,
+    0
+   ]
+  },
+  {
+   "name": "direito: esquerda da foto e a frente",
+   "left": false,
+   "box": [
+    5,
+    0,
+    40,
+    80
+   ],
+   "yRange": [
+    -160,
+    160
+   ],
+   "x": 80,
+   "zRange": [
+    0,
+    48
+   ],
+   "expect": [
+    80,
+    -160.0,
+    -6.0,
+    0,
+    0,
+    1.2,
+    0,
+    4.0,
+    0
+   ]
+  }
+ ],
+ "region": [
+  {
+   "name": "tampa frontal: so o 1o anel",
+   "tri": [
+    0,
+    1,
+    2
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0.0,
+   "expect": "front"
+  },
+  {
+   "name": "tampa traseira: so o ultimo anel",
+   "tri": [
+    30,
+    31,
+    39
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0.0,
+   "expect": "back"
+  },
+  {
+   "name": "low-poly: 2o anel e o verso",
+   "tri": [
+    10,
+    12,
+    15
+   ],
+   "ring": 10,
+   "rings": 2,
+   "nx": 0.9,
+   "expect": "back"
+  },
+  {
+   "name": "parede esquerda",
+   "tri": [
+    1,
+    11,
+    12
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": -0.8,
+   "expect": "left"
+  },
+  {
+   "name": "parede direita no limite",
+   "tri": [
+    1,
+    11,
+    12
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0.5,
+   "expect": "right"
+  },
+  {
+   "name": "parede de cima fica lisa",
+   "tri": [
+    1,
+    11,
+    12
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0.2,
+   "expect": "plain"
+  },
+  {
+   "name": "frente vence a normal",
+   "tri": [
+    0,
+    1,
+    2
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": -1.0,
+   "expect": "front"
   }
  ]
 }

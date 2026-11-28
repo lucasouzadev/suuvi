@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     startProfile = intent.getStringExtra("route") == "profile",
                     onPiece = { pieceTitle = it.title; viewerImage = it.imagePath; viewerFaces = app.suuvi.domain.FaceRules.encode(it.faces); screen = Screen.VIEWER },
                 )
-                Screen.VIEWER -> ViewerScreen(pieceTitle, viewerImage, onBack = { screen = Screen.COLLECTION }, startLow = route == "viewerlow", sides = app.suuvi.domain.SolidRules.sideFaces(app.suuvi.domain.FaceRules.decode(viewerFaces)))
+                Screen.VIEWER -> ViewerScreen(pieceTitle, viewerImage, onBack = { screen = Screen.COLLECTION }, startLow = route == "viewerlow", faces = app.suuvi.domain.FaceRules.decode(viewerFaces))
                 Screen.EDIT -> EditScreen(collectionId, preset, autoCreate = intent.getStringExtra("route") in listOf("created", "createdphoto"), image = if (intent.getStringExtra("route") == "createdphoto") "@sample" else pieceImage, pieceId = editingId, onBack = { screen = Screen.COLLECTION })
                 Screen.CAPTURE -> CaptureScreen(
                     onBack = { screen = captureFrom },

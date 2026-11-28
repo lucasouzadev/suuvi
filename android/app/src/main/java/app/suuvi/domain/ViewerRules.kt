@@ -15,16 +15,47 @@ object ViewerRules {
     /** Matriz [a, b, c, d, tx, ty] que leva um pixel (u, v) da imagem a tela na face frontal (z = 0 da malha), com a mesma
      *  projecao do desenho: x' = a*u + c*v + tx; y' = b*u + d*v + ty. step/ox/oy: Shape; unit: ShapeRules.unit(smooth). */
     fun frontAffine(yaw: Double, pitch: Double, scale: Double, width: Double, height: Double, frame: DoubleArray, step: Int, ox: Int, oy: Int, unit: Int = ShapeRules.SCALE): DoubleArray {
+        val k = unit.toDouble() / step
+        return planeAffine(yaw, pitch, scale, width, height, frame,
+            doubleArrayOf(-(unit * ox).toDouble(), -(unit * oy).toDouble(), 0.0, k, 0.0, 0.0, 0.0, k, 0.0))
+    }
+
+    /** Mesma matriz para um plano qualquer da malha: plane = [origem xyz, u xyz, v xyz]; pixel (px, py) = origem + u*px + v*py. */
+    fun planeAffine(yaw: Double, pitch: Double, scale: Double, width: Double, height: Double, frame: DoubleArray, plane: DoubleArray): DoubleArray {
         val ry = Math.toRadians(yaw); val rp = Math.toRadians(pitch)
         val cy = Math.cos(ry); val sy = Math.sin(ry); val cp = Math.cos(rp); val sp = Math.sin(rp)
         val s = minOf(width, height) / (2 * frame[3]) * scale
-        val k = unit.toDouble() / step
-        val ax = (unit * ox).toDouble(); val ay = (unit * oy).toDouble()
+        fun lx(x: Double, y: Double, z: Double) = s * (x * cy + z * sy)
+        fun ly(x: Double, y: Double, z: Double) = s * (y * cp + x * sy * sp - z * cy * sp)
+        val p = plane
+        val ox = p[0] - frame[0]; val oy = p[1] - frame[1]; val oz = p[2] - frame[2]
         return doubleArrayOf(
-            s * k * cy, s * sp * sy * k, 0.0, s * k * cp,
-            width / 2 + s * ((-ax - frame[0]) * cy - frame[2] * sy),
-            height / 2 + s * ((-ay - frame[1]) * cp + sp * sy * (-ax - frame[0]) + sp * cy * frame[2]),
+            lx(p[3], p[4], p[5]), ly(p[3], p[4], p[5]), lx(p[6], p[7], p[8]), ly(p[6], p[7], p[8]),
+            width / 2 + lx(ox, oy, oz), height / 2 + ly(ox, oy, oz),
         )
+    }
+
+    /** Plano do verso (foto 4) espelhado em x. box = caixa alfa [x,y,w,h] da foto; bounds = [minX,minY,maxX,maxY] da malha. */
+    fun backPlane(box: IntArray, bounds: DoubleArray, z: Double): DoubleArray {
+        val sx = (bounds[2] - bounds[0]) / box[2]; val sy = (bounds[3] - bounds[1]) / box[3]
+        return doubleArrayOf(bounds[2] + box[0] * sx, bounds[1] - box[1] * sy, z, -sx, 0.0, 0.0, 0.0, sy, 0.0)
+    }
+
+    /** Parede lateral (fotos 2 e 3) projetada ao longo de x; na esquerda a direita da foto e a frente, na direita o contrario. */
+    fun sidePlane(left: Boolean, box: IntArray, yRange: DoubleArray, x: Double, zRange: DoubleArray): DoubleArray {
+        val sz = (zRange[1] - zRange[0]) / box[2]; val sy = (yRange[1] - yRange[0]) / box[3]
+        val oy = yRange[0] - box[1] * sy
+        return if (left) doubleArrayOf(x, oy, zRange[1] + box[0] * sz, 0.0, 0.0, -sz, 0.0, sy, 0.0)
+        else doubleArrayOf(x, oy, zRange[0] - box[0] * sz, 0.0, 0.0, sz, 0.0, sy, 0.0)
+    }
+
+    /** Regiao do triangulo para textura: tampa da frente, tampa do verso, parede esquerda/direita (normal x da malha) ou lisa. */
+    fun region(tri: IntArray, ring: Int, rings: Int, nx: Double): String = when {
+        tri.all { it < ring } -> "front"
+        tri.all { it >= (rings - 1) * ring } -> "back"
+        nx <= -0.5 -> "left"
+        nx >= 0.5 -> "right"
+        else -> "plain"
     }
 
     /** Enquadramento: centro (meio da caixa) e raio (meia diagonal) dos vertices; serve para qualquer malha. Retorna (cx, cy, cz, r). */

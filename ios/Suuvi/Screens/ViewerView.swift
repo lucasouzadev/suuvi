@@ -5,8 +5,8 @@ struct ViewerView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let image: String?
-    /// Faces laterais (SolidRules.sideFaces): dao a profundidade do solido.
-    let sides: [String]
+    /// Todas as faces da peca (0 frente, 1 e 2 lados, 3 verso): profundidade e texturas das outras paredes.
+    let faces: [String]
     /// Embutido (Captura): so o canvas 3D, sem cabecalho nem dica.
     var embedded = false
     /// Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada.
@@ -22,16 +22,16 @@ struct ViewerView: View {
     private struct Model: @unchecked Sendable {
         let mesh: PrismMesh
         let frame: (cx: Double, cy: Double, cz: Double, r: Double)
-        /// Foto do recorte aplicada na face frontal (nil = cor lisa, ex.: a moeda de reserva).
+        /// Foto do recorte na frente e, se houver, verso e lados (nil = cor lisa, ex.: a moeda de reserva).
         let texture: ShapeLoader.Textured?
         /// Aneis de vertices da malha: 4 suave (bevel), 2 low-poly.
         let rings: Int
     }
 
-    init(title: String, image: String? = nil, sides: [String] = [], startLow: Bool = false, embedded: Bool = false) {
+    init(title: String, image: String? = nil, faces: [String] = [], startLow: Bool = false, embedded: Bool = false) {
         self.title = title
         self.image = image
-        self.sides = sides
+        self.faces = faces
         self.embedded = embedded
         let saved = UserDefaults.standard.object(forKey: "viewerSmooth") as? Bool ?? true
         _smooth = State(initialValue: startLow ? false : saved)   // startLow: so o CI
@@ -76,17 +76,17 @@ struct ViewerView: View {
         .padding(.bottom, embedded ? 0 : SuuviSpace.s4)
         .background(embedded ? Color.clear : SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
-        .task(id: "\(smooth)|\(image ?? "")|\(sides.joined(separator: "|"))") {
+        .task(id: "\(smooth)|\(image ?? "")|\(faces.joined(separator: "|"))") {
             // Recarrega quando a imagem ou o modo mudam; a malha e montada fora da thread da interface.
-            let smooth = smooth, image = image, sides = sides
-            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, sides: sides, smooth: smooth) }.value
+            let smooth = smooth, image = image, faces = faces
+            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, faces: faces, smooth: smooth) }.value
         }
     }
 
     /// Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-    private static func load(image: String?, sides: [String], smooth: Bool) -> Model {
+    private static func load(image: String?, faces: [String], smooth: Bool) -> Model {
         let rings = smooth ? 4 : 2
-        let solid = ShapeLoader.solid(relative: image, sides: sides, smooth: smooth)
+        let solid = ShapeLoader.solid(relative: image, faces: faces, smooth: smooth)
         let mesh = solid?.mesh ?? SampleShape.coinMesh(smooth: smooth)
         let textured = solid.flatMap { MeshRules.frontCap($0.mesh, rings: rings).isEmpty ? nil : $0 }
         return Model(mesh: mesh, frame: ViewerRules.framing(mesh), texture: textured, rings: rings)
@@ -103,6 +103,17 @@ struct ViewerView: View {
         return Color(red: bg.0 + (fg.0 - bg.0) * light, green: bg.1 + (fg.1 - bg.1) * light, blue: bg.2 + (fg.2 - bg.2) * light)
     }
 
+    /// Foto de cada regiao (frente usa o plano de frontAffine; o plano dela fica vazio).
+    private func skin(_ region: String, _ tex: ShapeLoader.Textured) -> ShapeLoader.Skin? {
+        switch region {
+        case "front": return ShapeLoader.Skin(image: tex.image, plane: [])
+        case "back": return tex.back
+        case "left": return tex.left
+        case "right": return tex.right
+        default: return nil
+        }
+    }
+
     private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ model: Model?, _ yaw: Double, _ pitch: Double, _ scale: Double) {
         guard let model else { return }
         let mesh = model.mesh, f = model.frame, f0 = model.frame
@@ -115,11 +126,11 @@ struct ViewerView: View {
         }
         let s = Double(min(size.width, size.height)) / (2 * f.r) * scale
         let mid = CGPoint(x: size.width / 2, y: size.height / 2)
-        struct Face { let tri: [Int]; let depth: Double; let light: Double; var cap: Path? = nil }
+        struct Face { let tri: [Int]; let depth: Double; let light: Double; var region: String? = nil }
         var faces: [Face] = []
-        // Face frontal com foto: os triangulos da tampa viram um unico desenho (so o 1o anel de vertices).
+        // Regioes com foto (frente, verso, lados): os triangulos de cada uma viram um unico desenho recortado.
         let ring = mesh.vertices.count / model.rings
-        var capPath = Path(), capCount = 0, capDepth = 0.0, capLight = 0.0
+        var paths: [String: (path: Path, count: Int, depth: Double, light: Double)] = [:]
         for t in mesh.triangles {
             let a = pts[t[0]], b = pts[t[1]], c = pts[t[2]]
             var nx = (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y)
@@ -132,29 +143,39 @@ struct ViewerView: View {
             if nx * gx + ny * gy + nz * gz < 0 { nx = -nx; ny = -ny; nz = -nz }  // normal para fora
             if nz >= 0 { continue }                                              // camera em -z: so faces voltadas para ela
             let light = 0.55 + 0.45 * max(0, -nz)
-            if model.texture != nil, t.allSatisfy({ $0 < ring }) {
-                for (i, idx) in t.enumerated() {
-                    let p = CGPoint(x: mid.x + pts[idx].x * s, y: mid.y + pts[idx].y * s)
-                    if i == 0 { capPath.move(to: p) } else { capPath.addLine(to: p) }
+            let depth = (a.z + b.z + c.z) / 3
+            if let tex = model.texture {
+                let mx = nx * cy - (-ny * sp + nz * cp) * sy                       // normal x de volta ao espaco da malha
+                let r = ViewerRules.region(tri: t, ring: ring, rings: model.rings, nx: mx)
+                if skin(r, tex) != nil {
+                    var e = paths[r] ?? (Path(), 0, 0, 0)
+                    for (i, idx) in t.enumerated() {
+                        let p = CGPoint(x: mid.x + pts[idx].x * s, y: mid.y + pts[idx].y * s)
+                        if i == 0 { e.path.move(to: p) } else { e.path.addLine(to: p) }
+                    }
+                    e.path.closeSubpath()
+                    e.count += 1; e.depth += depth; e.light = light
+                    paths[r] = e
+                    continue
                 }
-                capPath.closeSubpath()
-                capCount += 1; capDepth += (a.z + b.z + c.z) / 3; capLight = light
-                continue
             }
-            faces.append(Face(tri: t, depth: (a.z + b.z + c.z) / 3, light: light))
+            faces.append(Face(tri: t, depth: depth, light: light))
         }
-        if capCount > 0 { faces.append(Face(tri: [], depth: capDepth / Double(capCount), light: capLight, cap: capPath)) }
+        for (r, e) in paths { faces.append(Face(tri: [], depth: e.depth / Double(e.count), light: e.light, region: r)) }
         for f in faces.sorted(by: { $0.depth > $1.depth }) {
-            if let cap = f.cap, let tex = model.texture {
-                ctx.fill(cap, with: .color(shade(f.light)))
-                let m = ViewerRules.frontAffine(yaw: yaw, pitch: pitch, scale: scale, width: Double(size.width), height: Double(size.height),
-                                                frame: f0, step: tex.step, ox: tex.ox, oy: tex.oy, unit: tex.unit)
+            if let r = f.region, let tex = model.texture, let sk = skin(r, tex), let area = paths[r]?.path {
+                ctx.fill(area, with: .color(shade(f.light)))
+                let w = Double(size.width), h = Double(size.height)
+                let m = r == "front"
+                    ? ViewerRules.frontAffine(yaw: yaw, pitch: pitch, scale: scale, width: w, height: h,
+                                              frame: f0, step: tex.step, ox: tex.ox, oy: tex.oy, unit: tex.unit)
+                    : ViewerRules.planeAffine(yaw: yaw, pitch: pitch, scale: scale, width: w, height: h, frame: f0, plane: sk.plane)
                 ctx.drawLayer { layer in
-                    layer.clip(to: cap)
+                    layer.clip(to: area)
                     layer.concatenate(CGAffineTransform(a: m[0], b: m[1], c: m[2], d: m[3], tx: m[4], ty: m[5]))
-                    layer.draw(Image(decorative: tex.image, scale: 1), in: CGRect(x: 0, y: 0, width: tex.image.width, height: tex.image.height))
+                    layer.draw(Image(decorative: sk.image, scale: 1), in: CGRect(x: 0, y: 0, width: sk.image.width, height: sk.image.height))
                 }
-                ctx.fill(cap, with: .color(.black.opacity((1 - f.light) * 0.6)))   // sombra suave quando inclinada
+                ctx.fill(area, with: .color(.black.opacity((1 - f.light) * 0.6)))   // sombra suave quando inclinada
                 continue
             }
             var path = Path()

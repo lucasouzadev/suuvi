@@ -18,14 +18,45 @@ enum ViewerRules {
     static func frontAffine(yaw: Double, pitch: Double, scale: Double, width: Double, height: Double,
                             frame f: (cx: Double, cy: Double, cz: Double, r: Double), step: Int, ox: Int, oy: Int,
                             unit: Int = ShapeRules.scale) -> [Double] {
+        let k = Double(unit) / Double(step)
+        return planeAffine(yaw: yaw, pitch: pitch, scale: scale, width: width, height: height, frame: f,
+                           plane: [-Double(unit * ox), -Double(unit * oy), 0, k, 0, 0, 0, k, 0])
+    }
+
+    /// Mesma matriz para um plano qualquer da malha: plane = [origem xyz, u xyz, v xyz]; pixel (px, py) = origem + u*px + v*py.
+    static func planeAffine(yaw: Double, pitch: Double, scale: Double, width: Double, height: Double,
+                            frame f: (cx: Double, cy: Double, cz: Double, r: Double), plane p: [Double]) -> [Double] {
         let ry = yaw * .pi / 180, rp = pitch * .pi / 180
         let cy = cos(ry), sy = sin(ry), cp = cos(rp), sp = sin(rp)
         let s = min(width, height) / (2 * f.r) * scale
-        let k = Double(unit) / Double(step)
-        let ax = Double(unit * ox), ay = Double(unit * oy)
-        return [s * k * cy, s * sp * sy * k, 0, s * k * cp,
-                width / 2 + s * ((-ax - f.cx) * cy - f.cz * sy),
-                height / 2 + s * ((-ay - f.cy) * cp + sp * sy * (-ax - f.cx) + sp * cy * f.cz)]
+        func lx(_ x: Double, _ y: Double, _ z: Double) -> Double { s * (x * cy + z * sy) }
+        func ly(_ x: Double, _ y: Double, _ z: Double) -> Double { s * (y * cp + x * sy * sp - z * cy * sp) }
+        let ox = p[0] - f.cx, oy = p[1] - f.cy, oz = p[2] - f.cz
+        return [lx(p[3], p[4], p[5]), ly(p[3], p[4], p[5]), lx(p[6], p[7], p[8]), ly(p[6], p[7], p[8]),
+                width / 2 + lx(ox, oy, oz), height / 2 + ly(ox, oy, oz)]
+    }
+
+    /// Plano do verso (foto 4) espelhado em x. box = caixa alfa [x,y,w,h] da foto; bounds = [minX,minY,maxX,maxY] da malha.
+    static func backPlane(box b: [Int], bounds m: [Double], z: Double) -> [Double] {
+        let sx = (m[2] - m[0]) / Double(b[2]), sy = (m[3] - m[1]) / Double(b[3])
+        return [m[2] + Double(b[0]) * sx, m[1] - Double(b[1]) * sy, z, -sx, 0, 0, 0, sy, 0]
+    }
+
+    /// Parede lateral (fotos 2 e 3) projetada ao longo de x; na esquerda a direita da foto e a frente, na direita o contrario.
+    static func sidePlane(left: Bool, box b: [Int], yRange: [Double], x: Double, zRange: [Double]) -> [Double] {
+        let sz = (zRange[1] - zRange[0]) / Double(b[2]), sy = (yRange[1] - yRange[0]) / Double(b[3])
+        let oy = yRange[0] - Double(b[1]) * sy
+        return left ? [x, oy, zRange[1] + Double(b[0]) * sz, 0, 0, -sz, 0, sy, 0]
+                    : [x, oy, zRange[0] - Double(b[0]) * sz, 0, 0, sz, 0, sy, 0]
+    }
+
+    /// Regiao do triangulo para textura: tampa da frente, tampa do verso, parede esquerda/direita (normal x da malha) ou lisa.
+    static func region(tri: [Int], ring: Int, rings: Int, nx: Double) -> String {
+        if tri.allSatisfy({ $0 < ring }) { return "front" }
+        if tri.allSatisfy({ $0 >= (rings - 1) * ring }) { return "back" }
+        if nx <= -0.5 { return "left" }
+        if nx >= 0.5 { return "right" }
+        return "plain"
     }
 
     /// Enquadramento: centro (meio da caixa) e raio (meia diagonal) dos vertices; serve para qualquer malha.

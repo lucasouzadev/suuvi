@@ -50,6 +50,61 @@ class ViewerFixtureTest {
         }
     }
 
+    private fun nums(a: org.json.JSONArray) = DoubleArray(a.length()) { a.getDouble(it) }
+    private fun ints(a: org.json.JSONArray) = IntArray(a.length()) { a.getInt(it) }
+
+    @Test
+    fun planeAffine() {
+        val cases = root.getJSONArray("planeAffine")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val size = c.getJSONArray("size")
+            val got = ViewerRules.planeAffine(
+                c.getDouble("yaw"), c.getDouble("pitch"), c.getDouble("scale"), size.getDouble(0), size.getDouble(1),
+                nums(c.getJSONArray("frame")), nums(c.getJSONArray("plane")),
+            )
+            val e = c.getJSONArray("expect")
+            assertEquals(c.getString("name"), 6, got.size)
+            for (k in 0 until 6) assertEquals(c.getString("name"), e.getDouble(k), got[k], 1e-6)
+        }
+    }
+
+    @Test
+    fun backPlane() {
+        val cases = root.getJSONArray("backPlane")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val got = ViewerRules.backPlane(ints(c.getJSONArray("box")), nums(c.getJSONArray("bounds")), c.getDouble("z"))
+            val e = c.getJSONArray("expect")
+            assertEquals(c.getString("name"), 9, got.size)
+            for (k in 0 until 9) assertEquals(c.getString("name"), e.getDouble(k), got[k], 1e-9)
+        }
+    }
+
+    @Test
+    fun sidePlane() {
+        val cases = root.getJSONArray("sidePlane")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val got = ViewerRules.sidePlane(
+                c.getBoolean("left"), ints(c.getJSONArray("box")), nums(c.getJSONArray("yRange")), c.getDouble("x"), nums(c.getJSONArray("zRange")),
+            )
+            val e = c.getJSONArray("expect")
+            assertEquals(c.getString("name"), 9, got.size)
+            for (k in 0 until 9) assertEquals(c.getString("name"), e.getDouble(k), got[k], 1e-9)
+        }
+    }
+
+    @Test
+    fun region() {
+        val cases = root.getJSONArray("region")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val got = ViewerRules.region(ints(c.getJSONArray("tri")), c.getInt("ring"), c.getInt("rings"), c.getDouble("nx"))
+            assertEquals(c.getString("name"), c.getString("expect"), got)
+        }
+    }
+
     @Test
     fun framing() {
         val cases = root.getJSONArray("framing")

@@ -4,7 +4,8 @@ import XCTest
 final class SolidFixtureTests: XCTestCase {
     private struct SideCase: Decodable { let count: Int; let expect: [Int] }
     private struct DepthCase: Decodable { let name: String; let frontHeight: Int; let sides: [[Int]]; let expect: Int? }
-    private struct Fixture: Decodable { let sides: [SideCase]; let depth: [DepthCase] }
+    private struct BackCase: Decodable { let name: String; let count: Int; let expect: Int? }
+    private struct Fixture: Decodable { let sides: [SideCase]; let depth: [DepthCase]; let back: [BackCase] }
 
     private func load() throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath)
@@ -23,5 +24,9 @@ final class SolidFixtureTests: XCTestCase {
         for c in try load().depth {
             XCTAssertEqual(SolidRules.depth(frontHeight: c.frontHeight, sides: c.sides), c.expect, c.name)
         }
+    }
+
+    func testBack() throws {
+        for c in try load().back { XCTAssertEqual(SolidRules.backIndex(count: c.count), c.expect, c.name) }
     }
 }

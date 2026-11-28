@@ -32,4 +32,13 @@ class SolidFixtureTest {
             assertEquals(c.getString("name"), expect, SolidRules.depth(c.getInt("frontHeight"), sides))
         }
     }
+    @Test
+    fun back() {
+        val a = root.getJSONArray("back")
+        for (i in 0 until a.length()) {
+            val c = a.getJSONObject(i)
+            val expect = if (c.isNull("expect")) null else c.getInt("expect")
+            assertEquals(c.getString("name"), expect, SolidRules.backIndex(c.getInt("count")))
+        }
+    }
 }

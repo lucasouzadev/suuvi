@@ -11,6 +11,9 @@ enum SolidRules {
     /// Caminhos das faces laterais da peca (na ordem de sideIndices).
     static func sideFaces(_ faces: [String]) -> [String] { sideIndices(count: faces.count).map { faces[$0] } }
 
+    /// Indice da face do verso (4a foto), se houver.
+    static func backIndex(count: Int) -> Int? { count >= 4 ? 3 : nil }
+
     /// Profundidade em unidades da malha a partir da silhueta lateral: cada lado [w,h] em pixels da silhueta:
     /// d = round(w*frontHeight/h) com meio para cima (minimo 1); resultado = media arredondada.
     /// Lado com w<=0 ou h<=0 e ignorado; sem lado valido = nil (usa a espessura padrao do contorno).

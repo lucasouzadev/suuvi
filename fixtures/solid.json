@@ -1,5 +1,5 @@
 {
-  "_about": "Casos compartilhados do Solido a partir das faces (spec R1.3-R1.5, decisao do owner 2026-11-28: profundidade = largura da silhueta na face lateral). Ordem das faces: 0 frente, 1 e 2 lados, 3 verso. sides: indices das faces laterais para uma contagem (count>=2 -> [1]; count>=3 -> [1,2]; senao []). depth: frontHeight = altura do contorno da frente em unidades da malha; sides = caixas [w,h] em pixels da silhueta de cada lado (alphaBounds). Lado com w<=0 ou h<=0 e ignorado. Cada lado: d = round(w*frontHeight/h) com meio para cima, inteiros: (2*w*fh + h) div (2*h), minimo 1. Resultado = media dos d com meio para cima: (2*soma + n) div (2*n), minimo 1. Sem lado valido = null (usa a espessura padrao do contorno).",
+  "_about": "Casos compartilhados do Solido a partir das faces (spec R1.3-R1.5, decisao do owner 2026-11-28: profundidade = largura da silhueta na face lateral). Ordem das faces: 0 frente, 1 e 2 lados, 3 verso. sides: indices das faces laterais para uma contagem (count>=2 -> [1]; count>=3 -> [1,2]; senao []). depth: frontHeight = altura do contorno da frente em unidades da malha; sides = caixas [w,h] em pixels da silhueta de cada lado (alphaBounds). Lado com w<=0 ou h<=0 e ignorado. Cada lado: d = round(w*frontHeight/h) com meio para cima, inteiros: (2*w*fh + h) div (2*h), minimo 1. Resultado = media dos d com meio para cima: (2*soma + n) div (2*n), minimo 1. Sem lado valido = null (usa a espessura padrao do contorno). back: indice da face do verso (count>=4 -> 3; senao null).",
   "sides": [
     {"count": 0, "expect": []},
     {"count": 1, "expect": []},
@@ -14,5 +14,10 @@
     {"name": "lado invalido ignorado", "frontHeight": 10, "sides": [[0, 80], [30, 60]], "expect": 5},
     {"name": "lado fino minimo 1", "frontHeight": 10, "sides": [[1, 100]], "expect": 1},
     {"name": "so lado invalido", "frontHeight": 10, "sides": [[5, 0]], "expect": null}
+  ],
+  "back": [
+    {"name": "4 faces: verso e a 4a", "count": 4, "expect": 3},
+    {"name": "3 faces: sem verso", "count": 3, "expect": null},
+    {"name": "sem faces", "count": 0, "expect": null}
   ]
 }
