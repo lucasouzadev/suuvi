@@ -17,7 +17,7 @@ struct ViewerView: View {
     @State private var baseScale = 1.0
 
     /// Malha da peca + enquadramento; fica pronta depois de ler a imagem (fora do corpo da view).
-    private struct Model {
+    private struct Model: @unchecked Sendable {
         let mesh: PrismMesh
         let frame: (cx: Double, cy: Double, cz: Double, r: Double)
         /// Foto do recorte aplicada na face frontal (nil = cor lisa, ex.: a moeda de reserva).
@@ -48,7 +48,8 @@ struct ViewerView: View {
                 }
             }
             .frame(height: 52) }
-            Canvas { ctx, size in draw(&ctx, size) }
+            // Valores lidos aqui, no corpo: assim o SwiftUI redesenha quando o modelo fica pronto (R2.1).
+            Canvas { [model, yaw, pitch, scale] ctx, size in draw(&ctx, size, model, yaw, pitch, scale) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(RoundedRectangle(cornerRadius: SuuviRadius.md).fill(SuuviColor.canvas))
                 .gesture(
@@ -72,14 +73,20 @@ struct ViewerView: View {
         .padding(.bottom, embedded ? 0 : SuuviSpace.s4)
         .background(embedded ? Color.clear : SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
-        .task(id: smooth) {
-            // Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-            let rings = smooth ? 4 : 2
-            let solid = ShapeLoader.solid(relative: image, smooth: smooth)
-            let mesh = solid?.mesh ?? SampleShape.coinMesh(smooth: smooth)
-            let textured = solid.flatMap { MeshRules.frontCap($0.mesh, rings: rings).isEmpty ? nil : $0 }
-            model = Model(mesh: mesh, frame: ViewerRules.framing(mesh), texture: textured, rings: rings)
+        .task(id: "\(smooth)|\(image ?? "")") {
+            // Recarrega quando a imagem ou o modo mudam; a malha e montada fora da thread da interface.
+            let smooth = smooth, image = image
+            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, smooth: smooth) }.value
         }
+    }
+
+    /// Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
+    private static func load(image: String?, smooth: Bool) -> Model {
+        let rings = smooth ? 4 : 2
+        let solid = ShapeLoader.solid(relative: image, smooth: smooth)
+        let mesh = solid?.mesh ?? SampleShape.coinMesh(smooth: smooth)
+        let textured = solid.flatMap { MeshRules.frontCap($0.mesh, rings: rings).isEmpty ? nil : $0 }
+        return Model(mesh: mesh, frame: ViewerRules.framing(mesh), texture: textured, rings: rings)
     }
 
     /// Cor opaca (fundo -> acento): sem transparencia nao aparecem fios entre faces vizinhas.
@@ -93,7 +100,7 @@ struct ViewerView: View {
         return Color(red: bg.0 + (fg.0 - bg.0) * light, green: bg.1 + (fg.1 - bg.1) * light, blue: bg.2 + (fg.2 - bg.2) * light)
     }
 
-    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize) {
+    private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ model: Model?, _ yaw: Double, _ pitch: Double, _ scale: Double) {
         guard let model else { return }
         let mesh = model.mesh, f = model.frame, f0 = model.frame
         let ry = yaw * .pi / 180, rp = pitch * .pi / 180

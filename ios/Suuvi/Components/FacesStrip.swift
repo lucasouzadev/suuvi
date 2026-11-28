@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Faixa das faces da peca (ate 4): miniaturas numeradas; editavel = mover, trocar, remover e adicionar.
+/// Faixa das faces da peca (ate 4): sempre 4 casas de mesma largura; tocar numa face abre um menu com rotulos
+/// (mover, trocar, remover), regra em FaceRules.actions. Nada de botoes extras sob a miniatura (R2.3/R2.7).
 struct FacesStrip: View {
     let faces: [String]
     var editable = true
@@ -9,50 +10,68 @@ struct FacesStrip: View {
     var onRemove: (Int) -> Void = { _ in }
     var onAdd: () -> Void = {}
 
+    private let shape = RoundedRectangle(cornerRadius: SuuviRadius.md)
+
     var body: some View {
         VStack(alignment: .leading, spacing: SuuviSpace.s2) {
             Text(String(format: NSLocalizedString("faces.title", comment: ""), faces.count, FaceRules.max))
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)
             HStack(spacing: SuuviSpace.s2) {
-                ForEach(faces.indices, id: \.self) { i in cell(i) }
-                if editable && faces.count < FaceRules.max {
-                    Button(action: onAdd) {
-                        SuuviIcon(name: "ic_plus", size: 20).foregroundStyle(SuuviColor.textMuted)
-                            .frame(maxWidth: .infinity).aspectRatio(0.9, contentMode: .fit)
-                            .overlay(RoundedRectangle(cornerRadius: SuuviRadius.md).stroke(SuuviColor.border, lineWidth: 1))
-                    }
-                    .accessibilityLabel("faces.add")
-                }
+                ForEach(0..<FaceRules.max, id: \.self) { i in slot(i) }
+            }
+            if editable && !faces.isEmpty {
+                Text("faces.hint").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func cell(_ i: Int) -> some View {
-        VStack(spacing: SuuviSpace.s1) {
-            Group {
-                if let img = UIImage(contentsOfFile: ImageStore.url(relative: faces[i]).path) {
-                    Image(uiImage: img).resizable().scaledToFit().padding(SuuviSpace.s1)
-                } else { Color.clear }
-            }
-            .frame(maxWidth: .infinity).aspectRatio(0.9, contentMode: .fit)
-            .background(SuuviColor.canvas)
-            .clipShape(RoundedRectangle(cornerRadius: SuuviRadius.md))
-            .overlay(RoundedRectangle(cornerRadius: SuuviRadius.md).stroke(SuuviColor.border, lineWidth: 1))
-            .accessibilityLabel(Text(String(format: NSLocalizedString("faces.face", comment: ""), i + 1)))
+    @ViewBuilder private func slot(_ i: Int) -> some View {
+        if i < faces.count {
             if editable {
-                HStack(spacing: SuuviSpace.s1) {
-                    if i > 0 { mini("ic_chevron_left", "faces.left") { onMove(i, i - 1) } }
-                    mini("ic_inbox", "faces.replace") { onReplace(i) }
-                    if faces.count > 1 { mini("ic_x", "faces.remove") { onRemove(i) } }
-                    if i < faces.count - 1 { mini("ic_chevron_right", "faces.right") { onMove(i, i + 1) } }
-                }
+                Menu { menuItems(i) } label: { thumb(i) }
+                    .accessibilityLabel(Text(String(format: NSLocalizedString("faces.face", comment: ""), i + 1)))
+                    .accessibilityHint("faces.hint")
+            } else {
+                thumb(i).accessibilityLabel(Text(String(format: NSLocalizedString("faces.face", comment: ""), i + 1)))
+            }
+        } else if editable && i == faces.count {
+            Button(action: onAdd) {
+                SuuviIcon(name: "ic_plus", size: 20).foregroundStyle(SuuviColor.textMuted)
+                    .frame(maxWidth: .infinity).aspectRatio(0.9, contentMode: .fit)
+                    .overlay(shape.stroke(SuuviColor.border, lineWidth: 1))
+            }
+            .accessibilityLabel("faces.add")
+        } else {
+            Color.clear.frame(maxWidth: .infinity).aspectRatio(0.9, contentMode: .fit)
+        }
+    }
+
+    @ViewBuilder private func menuItems(_ i: Int) -> some View {
+        ForEach(FaceRules.actions(index: i, count: faces.count), id: \.self) { a in
+            switch a {
+            case "left": Button("faces.left") { onMove(i, i - 1) }
+            case "right": Button("faces.right") { onMove(i, i + 1) }
+            case "replace": Button("faces.replace") { onReplace(i) }
+            case "remove": Button("faces.remove", role: .destructive) { onRemove(i) }
+            default: EmptyView()
             }
         }
     }
 
-    private func mini(_ icon: String, _ label: LocalizedStringKey, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { SuuviIcon(name: icon, size: 14).foregroundStyle(SuuviColor.text).frame(width: 28, height: 28) }
-            .accessibilityLabel(label)
+    private func thumb(_ i: Int) -> some View {
+        Group {
+            if let img = UIImage(contentsOfFile: ImageStore.url(relative: faces[i]).path) {
+                Image(uiImage: img).resizable().scaledToFit().padding(SuuviSpace.s1)
+            } else { Color.clear }
+        }
+        .frame(maxWidth: .infinity).aspectRatio(0.9, contentMode: .fit)
+        .background(SuuviColor.canvas)
+        .clipShape(shape)
+        .overlay(shape.stroke(SuuviColor.border, lineWidth: 1))
+        .overlay(alignment: .topLeading) {
+            Text("\(i + 1)").font(.system(size: 12, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)
+                .padding(SuuviSpace.s1)
+        }
     }
 }

@@ -64,12 +64,13 @@ struct PillField: View {
     let placeholder: LocalizedStringKey
     @Binding var text: String
     let done: Bool
+    private var check: Bool { EditRules.showCheck(done: done, text: text) }
 
     var body: some View {
         HStack(spacing: SuuviSpace.s2) {
             ZStack {
-                Circle().stroke(done ? SuuviColor.accentInk : SuuviColor.border, lineWidth: 1.5)
-                if done {
+                Circle().stroke(check ? SuuviColor.accentInk : SuuviColor.border, lineWidth: 1.5)
+                if check {
                     SuuviIcon(name: "ic_check", size: 14).foregroundStyle(SuuviColor.accentInk)
                 } else {
                     Text("\(number)").font(.system(size: 13, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)

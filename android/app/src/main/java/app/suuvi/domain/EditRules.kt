@@ -16,4 +16,7 @@ object EditRules {
 
     /** Tira espacos das pontas e '#' inicial; minusculo. */
     fun normalizeTag(raw: String): String = raw.trim().removePrefix("#").lowercase()
+
+    /** Check no campo so depois de salvar e com texto; campo opcional vazio mantem o numero (R2.8). */
+    fun showCheck(done: Boolean, text: String): Boolean = done && text.isNotBlank()
 }

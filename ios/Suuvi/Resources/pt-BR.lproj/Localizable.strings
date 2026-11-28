@@ -60,7 +60,7 @@
 "capture.title" = "Nova peça";
 "capture.caption" = "(até 4 fotos: frente, lados, verso)";
 "capture.count" = "Fotos: %d/%d";
-"capture.lift" = "Lift";
+"capture.lift" = "Recortar";
 "capture.lifting" = "Recortando…";
 "capture.create" = "Criar peça";
 "capture.add" = "Adicionar foto";
@@ -88,3 +88,4 @@
 "faces.replace" = "Trocar";
 "faces.remove" = "Remover";
 "faces.add" = "Adicionar face";
+"faces.hint" = "Toque numa face para mover, trocar ou remover.";

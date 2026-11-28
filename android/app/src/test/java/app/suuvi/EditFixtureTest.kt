@@ -26,4 +26,13 @@ class EditFixtureTest {
             assertEquals(c.getString("in"), c.getString("expect"), EditRules.normalizeTag(c.getString("in")))
         }
     }
+
+    @Test
+    fun showCheck() {
+        val a = root.getJSONArray("showCheck")
+        for (i in 0 until a.length()) {
+            val c = a.getJSONObject(i)
+            assertEquals(c.getString("name"), c.getBoolean("expect"), EditRules.showCheck(c.getBoolean("done"), c.getString("text")))
+        }
+    }
 }

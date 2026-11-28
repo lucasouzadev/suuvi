@@ -65,7 +65,7 @@ struct SuuviApp: App {
                         case .editPiece(let id, let pieceId):
                             EditView(folderId: id, pieceId: pieceId).toolbar(.hidden, for: .navigationBar)
                         case .edit(let id, let preset, let auto, let image):
-                            EditView(folderId: id, preset: preset, autoCreate: auto, image: image).toolbar(.hidden, for: .navigationBar)
+                            EditView(folderId: id, preset: preset, autoCreate: auto, image: image, onFinish: { finishCreation(id) }).toolbar(.hidden, for: .navigationBar)
                         }
                     }
             }
@@ -73,5 +73,14 @@ struct SuuviApp: App {
             .modifier(DebugSeed())
         }
         .modelContainer(for: [SouvenirCollection.self, Souvenir.self, Asset.self, SavedPiece.self])
+    }
+
+    /// Peca nova salva: tira Edit e Capture da pilha e para na colecao (cria a rota se veio da estante).
+    private func finishCreation(_ id: String) {
+        while let last = path.last {
+            if case .collection = last { return }
+            path.removeLast()
+        }
+        path = [.collection(id)]
     }
 }

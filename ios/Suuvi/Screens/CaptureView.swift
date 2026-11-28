@@ -79,15 +79,14 @@ struct CaptureView: View {
     }
 
     private var footer: some View {
-        // Contador | CTA | espaco: lados de largura igual mantem o CTA centrado sem colidir com o contador.
-        HStack(spacing: SuuviSpace.s2) {
+        // Contador em cima, CTA centrado embaixo: nada divide a linha com o botao (R2.5).
+        VStack(spacing: SuuviSpace.s2) {
             HStack(spacing: SuuviSpace.s1) {
                 SuuviIcon(name: "ic_timer", size: 16)
                 Text(String(format: NSLocalizedString("capture.count", comment: ""), photos.count, CaptureRules.maxPhotos))
-                    .font(.system(size: 15)).lineLimit(1)
+                    .font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(SuuviColor.textMuted)
-            .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: ctaTapped) {
                 Text(ctaTitle)
                     .font(.system(size: 17, weight: .semibold))
@@ -101,9 +100,9 @@ struct CaptureView: View {
             .fixedSize()
             .disabled(stage == .empty || stage == .lifting || stage == .building)
             .opacity(stage == .empty ? 0.4 : 1)
-            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
         }
-        .frame(height: 56)
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, SuuviSpace.s2)
     }
 
     private var ctaTitle: LocalizedStringKey {

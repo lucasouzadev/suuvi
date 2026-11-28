@@ -1,5 +1,5 @@
 {
-  "_about": "Casos compartilhados da Edicao de peca. isValid: titulo e lugar nao vazios apos tirar espacos das pontas, e titulo com no maximo 40 caracteres (apos trim); a tag e opcional. normalizeTag: tira espacos das pontas e '#' inicial, minusculo; vazio continua vazio.",
+  "_about": "Casos compartilhados da Edicao de peca. isValid: titulo e lugar nao vazios apos tirar espacos das pontas, e titulo com no maximo 40 caracteres (apos trim); a tag e opcional. normalizeTag: tira espacos das pontas e '#' inicial, minusculo; vazio continua vazio. showCheck: o check do campo so aparece depois de salvar e com texto (sem contar espacos e quebras de linha das pontas); campo opcional vazio continua com o numero.",
   "valid": [
     {"name": "tudo preenchido", "title": "Moeda de Lisboa", "place": "lisboa", "expect": true},
     {"name": "titulo vazio", "title": "", "place": "lisboa", "expect": false},
@@ -15,5 +15,11 @@
     {"in": "arte", "expect": "arte"},
     {"in": "#", "expect": ""},
     {"in": "   ", "expect": ""}
+  ],
+  "showCheck": [
+    {"name": "salvo e preenchido", "done": true, "text": "lisboa", "expect": true},
+    {"name": "salvo e vazio", "done": true, "text": "", "expect": false},
+    {"name": "salvo so espacos", "done": true, "text": "  \n ", "expect": false},
+    {"name": "nao salvo", "done": false, "text": "lisboa", "expect": false}
   ]
 }

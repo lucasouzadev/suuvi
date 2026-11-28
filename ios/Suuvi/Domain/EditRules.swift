@@ -24,4 +24,9 @@ enum EditRules {
         if s.hasPrefix("#") { s.removeFirst() }
         return s.lowercased()
     }
+
+    /// Check no campo so depois de salvar e com texto; campo opcional vazio mantem o numero (R2.8).
+    static func showCheck(done: Bool, text: String) -> Bool {
+        done && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 }

@@ -10,9 +10,10 @@ final class FaceFixtureTests: XCTestCase {
     private struct Rem: Decodable { let name: String; let faces: [String]; let index: Int; let expect: [String] }
     private struct Mov: Decodable { let name: String; let faces: [String]; let from: Int; let to: Int; let expect: [String] }
     private struct Rep: Decodable { let name: String; let faces: [String]; let index: Int; let path: String; let expect: [String] }
+    private struct Act: Decodable { let name: String; let index: Int; let count: Int; let expect: [String] }
     private struct Fixture: Decodable {
         let max: Int; let encode: [Enc]; let decode: [Dec]; let fromCapture: [From]; let cover: [Cov]
-        let add: [Add]; let remove: [Rem]; let move: [Mov]; let replace: [Rep]
+        let add: [Add]; let remove: [Rem]; let move: [Mov]; let replace: [Rep]; let actions: [Act]
     }
 
     private func load() throws -> Fixture {
@@ -30,5 +31,6 @@ final class FaceFixtureTests: XCTestCase {
     func testAdd() throws { for c in try load().add { XCTAssertEqual(FaceRules.add(c.faces, path: c.path), c.expect, c.name) } }
     func testRemove() throws { for c in try load().remove { XCTAssertEqual(FaceRules.remove(c.faces, index: c.index), c.expect, c.name) } }
     func testMove() throws { for c in try load().move { XCTAssertEqual(FaceRules.move(c.faces, from: c.from, to: c.to), c.expect, c.name) } }
+    func testActions() throws { for c in try load().actions { XCTAssertEqual(FaceRules.actions(index: c.index, count: c.count), c.expect, c.name) } }
     func testReplace() throws { for c in try load().replace { XCTAssertEqual(FaceRules.replace(c.faces, index: c.index, path: c.path), c.expect, c.name) } }
 }

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,13 +39,18 @@ import app.suuvi.design.SuuviColor
 import app.suuvi.design.SuuviRadius
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.MeshRules
+import app.suuvi.domain.PrismMesh
 import app.suuvi.domain.SampleShape
 import app.suuvi.domain.ViewerRules
 import app.suuvi.services.ShapeLoader
 import app.suuvi.ui.components.IconAction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+private class ViewerModel(val mesh: PrismMesh, val texture: ShapeLoader.Textured?, val frame: DoubleArray, val rings: Int)
 
 /** Visualizador 3D da peca: a malha e projetada e sombreada em Canvas; arrastar gira, pinca da zoom. */
 @Composable
@@ -56,12 +62,17 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
     // Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada. startLow: so o CI.
     var smooth by remember { androidx.compose.runtime.mutableStateOf(if (startLow) false else Prefs.viewerSmooth(context)) }
     // Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-    val solid = remember(image, smooth) { ShapeLoader.solid(context, image, smooth) }
-    val rings = if (smooth) 4 else 2
-    val mesh = remember(solid, smooth) { solid?.mesh ?: SampleShape.coinMesh(smooth) }
-    // Foto do recorte aplicada na face frontal; sem tampa em z = 0 (ou sem recorte) fica cor lisa.
-    val texture = remember(solid, smooth) { solid?.takeIf { MeshRules.frontCap(it.mesh, rings).isNotEmpty() } }
-    val frame = remember(mesh) { ViewerRules.framing(mesh) }
+    // Montado fora da thread da interface; recarrega quando a imagem ou o modo mudam (R2.1).
+    val model by produceState<ViewerModel?>(null, image, smooth) {
+        value = withContext(Dispatchers.Default) {
+            val rings = if (smooth) 4 else 2
+            val solid = ShapeLoader.solid(context, image, smooth)
+            val mesh = solid?.mesh ?: SampleShape.coinMesh(smooth)
+            // Foto do recorte aplicada na face frontal; sem tampa em z = 0 (ou sem recorte) fica cor lisa.
+            val texture = solid?.takeIf { MeshRules.frontCap(it.mesh, rings).isNotEmpty() }
+            ViewerModel(mesh, texture, ViewerRules.framing(mesh), rings)
+        }
+    }
     Column(
         if (embedded) Modifier.fillMaxSize()
         else Modifier.fillMaxSize().background(SuuviColor.bg)
@@ -91,6 +102,8 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
                     }
                 },
         ) {
+            val m0 = model ?: return@Canvas
+            val mesh = m0.mesh; val texture = m0.texture; val frame = m0.frame; val rings = m0.rings
             val ry = Math.toRadians(yaw); val rp = Math.toRadians(pitch)
             val cy = cos(ry); val sy = sin(ry); val cp = cos(rp); val sp = sin(rp)
             val pts = mesh.vertices.map { v ->
