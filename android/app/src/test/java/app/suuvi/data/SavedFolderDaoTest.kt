@@ -10,7 +10,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// SDK fixado: o default (targetSdk 36) nao tem android-all resolvivel no runner de CI.
+@Config(sdk = [34])
 @RunWith(RobolectricTestRunner::class)
 class SavedFolderDaoTest {
     private lateinit var db: SuuviDatabase
