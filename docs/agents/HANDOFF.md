@@ -7,7 +7,7 @@ Owner "yes" 2026-11-28: "Bugs+ajustes, depois 3D". Scope, in order:
 2. fixtures/solid.json, then the 4-face solid (R1.5/R2.2, spec `docs/agents/specs/R1.3-R1.5-solid-from-faces.md`).
 Owner decision 2026-11-28 (slice 3): "Traseira + laterais" — faces[3] on the back cap (mirrored); faces[1]/faces[2]
 projected along x onto the left (-x) / right (+x) walls; slight distortion on curved walls accepted.
-No new build/TestFlight without explicit owner order. No PR unless asked.
+No new build/TestFlight without explicit owner order. Owner chose "Abrir PR" (CI only, agent never merges).
 
 ## State
 - Branch `claude/affectionate-ramanujan-mt2ud6`; main = e1a6fd8.
@@ -15,12 +15,12 @@ No new build/TestFlight without explicit owner order. No PR unless asked.
 - Slice 3 (this commit): fixtures viewer.json (planeAffine, backPlane, sidePlane, region) + solid.json (back);
   ViewerRules/SolidRules iOS+Android; ShapeLoader skins (back/left/right); viewers draw per-region textured paths;
   callers pass all `faces`. Python mirror PASS. Platform tests: NOT RUN locally (no SDK).
-- CI: BLOCKED — ci.yml runs only on push to main or pull_request; no open PR, so feature-branch pushes get no runs.
-  Last green: 3147e57 https://github.com/lucasouzadev/suuvi/actions/runs/46165004946
+- PR #4 open (head 40de97a → main): https://github.com/lucasouzadev/suuvi/pull/4 — not merged; merge is the owner's call.
+- CI: PENDING on PR #4 (ci-watcher running). Last green before: 3147e57 https://github.com/lucasouzadev/suuvi/actions/runs/46165004946
 - QA (device): NOT RUN. Production: no new build.
 
 ## Next step
-Owner choice: open a PR so CI runs (recommended) or keep without CI. Then device check of slice 3.
+Read CI verdict on PR #4; heal red on the branch. Then owner device check of R2 fixes + slice 3; owner merges.
 
 ## Risks
 - R2.1 cause only INFERRED; confirm on device.
