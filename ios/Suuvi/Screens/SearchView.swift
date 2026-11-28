@@ -11,7 +11,6 @@ struct SearchView: View {
     /// Pecas salvas (mais novas primeiro) e depois os exemplos.
     private var items: [SearchItem] {
         saved.map { SearchItem(id: $0.id.uuidString, name: $0.title, emoji: $0.emoji, place: $0.place, number: $0.number, tags: $0.tag.map { [$0] } ?? []) }
-            + SampleData.searchItems
     }
     private let heights: [CGFloat] = [160, 128, 144, 120]
     private var tags: [String] { SearchRules.allTags(items) }
@@ -19,15 +18,8 @@ struct SearchView: View {
     private let tagColumns = Array(repeating: GridItem(.flexible(), spacing: SuuviSpace.s2), count: 3)
 
     var body: some View {
-        VStack(spacing: SuuviSpace.s3) {
-            ZStack {
-                Text("search.title")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(SuuviColor.text)
-                HStack { Spacer(); CloseButton { dismiss() } }
-            }
-            .frame(height: 44)
-            SearchField(text: $query)
+        // Folha nativa: NavigationStack + .searchable (barra de busca do sistema) + titulo e fechar na barra.
+        NavigationStack {
             ScrollView {
                 VStack(spacing: SuuviSpace.s4) {
                     LazyVGrid(columns: tagColumns, spacing: SuuviSpace.s2) {
@@ -49,12 +41,17 @@ struct SearchView: View {
                         }
                     }
                 }
+                .padding(.horizontal, SuuviSpace.s5)
                 .padding(.bottom, SuuviSpace.s5)
             }
+            .background(SuuviColor.bg)
+            .navigationTitle("search.title")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("search.field"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
+            }
         }
-        .padding(.horizontal, SuuviSpace.s5)
-        .padding(.top, SuuviSpace.s3)
-        .background(SuuviColor.bg)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(32)
     }

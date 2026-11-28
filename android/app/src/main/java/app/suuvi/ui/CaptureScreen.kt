@@ -66,6 +66,15 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 
 /** Captura: ate 4 fotos (camera ou galeria) em grade inclinada; Lift recorta o objeto; depois "Criar peca". */
 @Composable
@@ -192,7 +201,34 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SuuviSpace.s4)) {
                         for (col in 0..1) {
                             val i = row * 2 + col
-                            Box(Modifier.weight(1f)) {
+                            var cell by remember { mutableStateOf(IntSize.Zero) }
+                            var drag by remember(photos.size, i) { mutableStateOf(Offset.Zero) }
+                            Box(
+                                Modifier.weight(1f).onSizeChanged { cell = it }
+                                    // Arrastar e soltar (segurar): reordena as fotos com FaceRules.move; a primeira e a capa.
+                                    .then(if (photos.getOrNull(i) == null) Modifier else Modifier
+                                        .zIndex(if (drag != Offset.Zero) 1f else 0f)
+                                        .offset { IntOffset(drag.x.roundToInt(), drag.y.roundToInt()) }
+                                        .pointerInput(i, photos.size) {
+                                            detectDragGesturesAfterLongPress(
+                                                onDrag = { change, amount -> change.consume(); drag += amount },
+                                                onDragEnd = {
+                                                    val w = cell.width + SuuviSpace.s4.toPx()
+                                                    val h = cell.height + SuuviSpace.s4.toPx()
+                                                    val col = (i % 2 + (drag.x / w).roundToInt()).coerceIn(0, 1)
+                                                    val row = (i / 2 + (drag.y / h).roundToInt()).coerceIn(0, 1)
+                                                    val to = (row * 2 + col).coerceIn(0, photos.lastIndex)
+                                                    drag = Offset.Zero
+                                                    if (to != i) {
+                                                        val order = app.suuvi.domain.FaceRules.move(photos.indices.map { it.toString() }, i, to).map { it.toInt() }
+                                                        val moved = order.map { photos[it] }
+                                                        photos.clear(); photos.addAll(moved); built = false
+                                                    }
+                                                },
+                                                onDragCancel = { drag = Offset.Zero },
+                                            )
+                                        }),
+                            ) {
                                 val p = photos.getOrNull(i)
                                 if (p != null) PhotoCard(p, lifting, CollectionRules.tilt(i), onRemove = { photos.removeAt(i); built = false })
                                 else EmptySlot(CollectionRules.tilt(i), onClick = { if (hasCamera) showSource = true else launchPicker() })

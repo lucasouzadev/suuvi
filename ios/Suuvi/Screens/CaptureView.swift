@@ -32,6 +32,13 @@ struct CaptureView: View {
                         ForEach(0..<CaptureRules.maxPhotos, id: \.self) { i in
                             if i < photos.count {
                                 PhotoCard(item: photos[i], lifting: lifting, tilt: CollectionRules.tilt(i)) { remove(i) }
+                                    // Arrastar e soltar reordena as faces (a primeira e a capa).
+                                    .draggable(String(i))
+                                    .dropDestination(for: String.self) { items, _ in
+                                        guard let from = items.first.flatMap({ Int($0) }) else { return false }
+                                        movePhoto(from: from, to: i)
+                                        return true
+                                    }
                             } else {
                                 EmptySlot(tilt: CollectionRules.tilt(i)) { showSource = true }
                             }
@@ -72,27 +79,29 @@ struct CaptureView: View {
     }
 
     private var footer: some View {
-        ZStack {
+        // Contador | CTA | espaco: lados de largura igual mantem o CTA centrado sem colidir com o contador.
+        HStack(spacing: SuuviSpace.s2) {
+            HStack(spacing: SuuviSpace.s1) {
+                SuuviIcon(name: "ic_timer", size: 16)
+                Text(String(format: NSLocalizedString("capture.count", comment: ""), photos.count, CaptureRules.maxPhotos))
+                    .font(.system(size: 15)).lineLimit(1)
+            }
+            .foregroundStyle(SuuviColor.textMuted)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: ctaTapped) {
                 Text(ctaTitle)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(SuuviColor.onAccent)
+                    .lineLimit(1)
                     .padding(.horizontal, SuuviSpace.s6)
                     .frame(minHeight: 44)
                     .background(Capsule().fill(stage == .ready ? SuuviColor.accent : SuuviColor.bg))
                     .overlay(Capsule().stroke(stage == .ready ? SuuviColor.accent : SuuviColor.border, lineWidth: 1))
             }
+            .fixedSize()
             .disabled(stage == .empty || stage == .lifting || stage == .building)
             .opacity(stage == .empty ? 0.4 : 1)
-            HStack {
-                HStack(spacing: SuuviSpace.s1) {
-                    SuuviIcon(name: "ic_timer", size: 16)
-                    Text(String(format: NSLocalizedString("capture.count", comment: ""), photos.count, CaptureRules.maxPhotos))
-                        .font(.system(size: 15))
-                }
-                .foregroundStyle(SuuviColor.textMuted)
-                Spacer()
-            }
+            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
         }
         .frame(height: 56)
     }
@@ -152,6 +161,14 @@ struct CaptureView: View {
     private func remove(_ i: Int) {
         guard photos.indices.contains(i) else { return }
         photos.remove(at: i)
+        built = false
+    }
+
+    /// Reordena as fotos com a mesma regra das faces (FaceRules.move, coberta pelos fixtures).
+    private func movePhoto(from: Int, to: Int) {
+        let order = FaceRules.move(photos.indices.map { "\($0)" }, from: from, to: to).compactMap { Int($0) }
+        guard order.count == photos.count, order != Array(photos.indices) else { return }
+        photos = order.map { photos[$0] }
         built = false
     }
 
