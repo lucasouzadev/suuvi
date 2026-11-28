@@ -93,4 +93,7 @@
     <string name="faces_remove">Remover</string>
     <string name="faces_add">Adicionar face</string>
     <string name="faces_hint">Toque numa face para mover, trocar ou remover.</string>
+    <string name="shelf_mode_grid">Grade</string>
+    <string name="shelf_mode_list">Lista</string>
+    <string name="a11y_more">Mais opções</string>
 </resources>

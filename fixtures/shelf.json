@@ -1,5 +1,5 @@
 {
- "_about": "Casos compartilhados da Shelf. dailyPick: indice do 'suvenir do dia' = ((epochDay % count) + count) % count; count 0 -> null. chipLetter: primeira letra ou digito do titulo, em maiusculo; sem nenhum -> '?'. Lidos pelo XCTest e pelo JUnit. dailyOrder: ordem das pecas salvas no sorteio do dia = por colecao (id, ordem de texto) e depois por numero; devolve os indices da lista de entrada na ordem final.",
+ "_about": "Casos compartilhados da Shelf. dailyPick: indice do 'suvenir do dia' = ((epochDay % count) + count) % count; count 0 -> null. chipLetter: primeira letra ou digito do titulo, em maiusculo; sem nenhum -> '?'. Lidos pelo XCTest e pelo JUnit. dailyOrder: ordem das pecas salvas no sorteio do dia = por colecao (id, ordem de texto) e depois por numero; devolve os indices da lista de entrada na ordem final. viewMode: modo da Shelf a partir do valor salvo no aparelho; 'grid' -> grid; ausente, vazio ou desconhecido -> list (padrao).",
  "dailyPick": [
   {
    "name": "dia 0 com 3 itens",
@@ -99,5 +99,12 @@
     1
    ]
   }
+ ],
+ "viewMode": [
+  {"name": "sem valor salvo usa lista", "stored": null, "expect": "list"},
+  {"name": "grade salva", "stored": "grid", "expect": "grid"},
+  {"name": "lista salva", "stored": "list", "expect": "list"},
+  {"name": "valor desconhecido cai na lista", "stored": "mosaic", "expect": "list"},
+  {"name": "vazio cai na lista", "stored": "", "expect": "list"}
  ]
 }

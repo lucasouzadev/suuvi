@@ -20,6 +20,9 @@ object ShelfRules {
         return ch.toString().uppercase()
     }
 
+    /** Modo da Shelf a partir do valor salvo no aparelho: "grid" ou "list" (padrao). */
+    fun viewMode(stored: String?): String = if (stored == "grid") "grid" else "list"
+
     fun todayEpochDay(): Long = LocalDate.now().toEpochDay()
 
     /** Dia local (desde 1970-01-01) de um instante em milissegundos. */

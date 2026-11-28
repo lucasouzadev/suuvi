@@ -54,6 +54,8 @@ object Prefs {
     fun setName(c: Context, v: String) = sp(c).edit().putString("profileName", v).apply()
     fun tier(c: Context) = sp(c).getString("defaultTier", SettingsRules.tiers[0]) ?: SettingsRules.tiers[0]
     fun setTier(c: Context, v: String) = sp(c).edit().putString("defaultTier", v).apply()
+    fun shelfMode(c: Context) = app.suuvi.domain.ShelfRules.viewMode(sp(c).getString("shelfMode", null))
+    fun setShelfMode(c: Context, v: String) = sp(c).edit().putString("shelfMode", v).apply()
     fun showDaily(c: Context) = sp(c).getBoolean("showDaily", true)
     fun setShowDaily(c: Context, v: Boolean) = sp(c).edit().putBoolean("showDaily", v).apply()
     /** Visual do 3D: suave (Chaikin + bevel) ou low-poly; a escolha fica guardada. */

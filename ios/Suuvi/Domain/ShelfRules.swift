@@ -23,6 +23,11 @@ enum ShelfRules {
         return "?"
     }
 
+    /// Modo da Shelf a partir do valor salvo no aparelho: "grid" ou "list" (padrao).
+    static func viewMode(stored: String?) -> String {
+        stored == "grid" ? "grid" : "list"
+    }
+
     /// Dia local desde 1970-01-01.
     static func todayEpochDay(now: Date = Date(), timeZone: TimeZone = .current) -> Int {
         let secs = now.timeIntervalSince1970 + Double(timeZone.secondsFromGMT(for: now))

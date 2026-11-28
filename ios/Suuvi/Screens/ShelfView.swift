@@ -8,6 +8,11 @@ struct ShelfView: View {
     var onSettings: () -> Void = {}
     var onCreate: () -> Void = {}
     @AppStorage("showDaily") private var showDaily = true
+    @AppStorage("shelfMode") private var storedMode = "list"
+    private var mode: Binding<String> {
+        Binding(get: { ShelfRules.viewMode(stored: storedMode) }, set: { storedMode = $0 })
+    }
+    private let gridColumns = [GridItem(.flexible(), spacing: SuuviSpace.s3), GridItem(.flexible(), spacing: SuuviSpace.s3)]
     var onSearch: () -> Void = {}
     var onOpen: (String) -> Void = { _ in }
 
@@ -37,9 +42,17 @@ struct ShelfView: View {
             SegmentedPill(options: ["shelf.segment.collection", "shelf.segment.received"],
                           selection: $segment)
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(items) { item in
-                        Button { Haptics.play(.tap); onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
+                if mode.wrappedValue == "grid" {
+                    LazyVGrid(columns: gridColumns, spacing: SuuviSpace.s3) {
+                        ForEach(items) { item in
+                            Button { Haptics.play(.tap); onOpen(item.name) } label: { ShelfCell(item: item) }.buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    LazyVStack(spacing: 0) {
+                        ForEach(items) { item in
+                            Button { Haptics.play(.tap); onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
+                        }
                     }
                 }
                 if saved.isEmpty {
@@ -55,7 +68,7 @@ struct ShelfView: View {
                 .padding(.top, SuuviSpace.s8)
                 }
             }
-            FooterBar(onCreate: onCreate)
+            FooterBar(onCreate: onCreate, mode: mode)
         }
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)

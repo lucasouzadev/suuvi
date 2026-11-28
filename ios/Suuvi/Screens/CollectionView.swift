@@ -83,7 +83,7 @@ struct CollectionView: View {
             // So para o CI (-startRoute collection5): abre rolado ate o fim para mostrar a 3a linha da grade.
             .defaultScrollAnchor(UserDefaults.standard.string(forKey: "startRoute") == "collection5" ? .bottom : .top)
             ZStack {
-                AddPieceButton(action: Haptics.wrap(.confirm, onAdd))
+                AccentButton(title: "collection.add", action: Haptics.wrap(.confirm, onAdd))
                 HStack {
                     HStack(spacing: SuuviSpace.s1) {
                         SuuviIcon(name: "ic_timer", size: 16)
@@ -120,25 +120,5 @@ struct CollectionView: View {
               let m = saved.filter({ $0.folderId == id }).first else { return }
         asked = true
         pendingDelete = PieceItem(id: m.id.uuidString, title: m.title, emoji: m.emoji, imagePath: m.imagePath, saved: true)
-    }
-}
-
-/// Accent-tinted capsule; Liquid Glass on iOS 26+, solid accent below.
-private struct AddPieceButton: View {
-    let action: () -> Void
-    var body: some View {
-        let label = Text("collection.add")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(SuuviColor.onAccent)
-            .padding(.horizontal, SuuviSpace.s6)
-            .frame(minHeight: 44)
-        if #available(iOS 26, *) {
-            Button(action: action) { label }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.tint(SuuviColor.accent).interactive(), in: .capsule)
-        } else {
-            Button(action: action) { label.background(Capsule().fill(SuuviColor.accent)) }
-                .buttonStyle(.plain)
-        }
     }
 }

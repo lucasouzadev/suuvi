@@ -89,3 +89,6 @@
 "faces.remove" = "Remover";
 "faces.add" = "Adicionar face";
 "faces.hint" = "Toque numa face para mover, trocar ou remover.";
+"shelf.mode.grid" = "Grade";
+"shelf.mode.list" = "Lista";
+"a11y.more" = "Mais opções";
