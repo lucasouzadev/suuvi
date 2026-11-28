@@ -1,26 +1,27 @@
-# HANDOFF — 2026-11-28 — build 3 feedback round R1 (7 items)
+# HANDOFF — 2026-11-28 — build 3 feedback round R1
 
 ## Goal / approval
-Owner tested build 3 (iPhone, TestFlight). 7 items, G1 "yes" 2026-11-28: order quick batch R1.2/R1.4/R1.6 -> R1.7 + R1.1 -> spec R1.3/R1.5 (option B: solid built from the 4 faces, spinning viewer, fix blank preview). iOS+Android parity, fixtures first for rule changes. New build only on explicit owner order.
+Owner feedback build 3 (iPhone, TestFlight), 7 items R1.1–R1.7. G1 "yes" 2026-11-28. Order: quick batch → R1.7+R1.1 → spec R1.3+R1.5 (option B). iOS+Android parity; fixtures first for rule changes. New build only on explicit owner order.
 
-## Items
-- R1.1 M: drag-and-drop reorder of faces in "Nova peca" (FaceRules.move exists; UI + fixtures parity).
-- R1.2 XS: "Construir modelo" CTA collides with the "Fotos n/4" counter (CaptureView footer ZStack).
-- R1.3+R1.5 L: "Modelo pronto" shows no real result; model must be built from the 4 faces (spec first).
-- R1.4 S: unnecessary zoom on "Salvar peca" when the faces carousel is visible.
-- R1.6 S: "Formato padrao" switch in Settings does not change (cause not found; systematic-debug).
-- R1.7 M: Search sheet not native (NavigationStack + .searchable; drop SampleData mock).
+## State (verified 2026-11-28)
+- Implementation: R1.1/R1.2/R1.4/R1.6/R1.7 in main (PR #3 merged, merge commit e1a6fd8). CI head 3147e57: success (run 46165004946).
+- Merge: DONE (PR #3, 2026-11-28 16:48Z).
+- Production/TestFlight: build main e1a6fd8 `release` run 46167277661 IN PROGRESS at last check (16:50Z). Not verified.
+- Spec R1.3+R1.5: decided in `docs/agents/specs/R1.3-R1.5-solid-from-faces.md` (commit 7686d79). Depth = side silhouette; sides textured from captures; 1 face = prism. Code and fixtures NOT started.
+- Branch `claude/affectionate-ramanujan-mt2ud6` = pushed, 7686d79.
 
-## State
-- Done locally (unverified by CI/device): R1.2 + R1.6 (51ce42c, iOS; R1.6 cause = Buttons in List row without .buttonStyle(.plain), hypothesis), R1.7 iOS (NavigationStack + .searchable, SampleData ref removed), R1.1 iOS+Android (long-press drag reorder using FaceRules.move; Android cannot be compiled here, no gradlew).
-- R1.7 Android: SampleData mock removed (screen already full-screen Compose; no SDK here, compile via CI only).
-- Open: R1.4 (cause not located: HeroStack uses Thumbs (low-res?) scaledToFit in 176x224 above FacesStrip; needs owner clarification), R1.3+R1.5 (spec, option B).
-- ci.yml runs only on PR / push main: validating needs a PR (owner decision).
-- NOT PROVEN: all of the above (no iOS/Android build run this round).
-- Privacy: owner screenshots show a real home/face; never copy into repo/PR.
-
-- R1.4 done as hypothesis: hero card 176x224 -> 128x160 (iOS+Android), approved symptom "foto grande no topo".
-- PR #3 open (head 05572d1), ci-watcher running; verdict pending.
+## Gates
+- Lint/unit/build (iOS, Android): NOT RUN here (no Xcode/SDK); CI run 46165004946 green for PR head; release run pending.
+- Android compile of R1.1/R1.7 Swift/Kotlin changes: only proven if release android job passes.
+- Device validation (R1.2, R1.4, R1.6, R1.7, R1.1): NOT RUN — owner device pending.
 
 ## Next step
-Read CI verdict (heal red on branch), then spec R1.3/R1.5 option B. Canary not configured: ask owner.
+Owner "sim" to start fixtures/solid.json, then code iOS+Android. Read release run 46167277661 result.
+
+## Owner tests (PHYSICAL)
+- R1.1 reorder faces (long-press), R1.2 footer, R1.4 hero size, R1.6 Formato padrão, R1.7 native search.
+- R1.3/R1.5 pending spec build.
+
+## Risks
+- R1.4 and R1.6 causes unproven (hypotheses).
+- Canary not configured: ask owner once.
