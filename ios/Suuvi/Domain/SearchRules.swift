@@ -30,12 +30,5 @@ enum SearchRules {
 }
 
 extension SampleData {
-    static let searchItems: [SearchItem] = [
-        SearchItem(id: "s1", name: "Lisboa", emoji: "🏺", place: "lisboa", number: 12, tags: ["viagem", "arte"]),
-        SearchItem(id: "s2", name: "Café", emoji: "☕️", place: "cafe", number: 5, tags: ["comida"]),
-        SearchItem(id: "s3", name: "Feira", emoji: "🌿", place: "feira", number: 7, tags: ["natureza", "comida"]),
-        SearchItem(id: "s4", name: "Praia", emoji: "🐚", place: "praia", number: 3, tags: ["viagem", "natureza"]),
-        SearchItem(id: "s5", name: "Mercado", emoji: "🍎", place: "mercado", number: 2, tags: ["comida", "viagem"]),
-        SearchItem(id: "s6", name: "Ateliê", emoji: "🎨", place: "atelie", number: 9, tags: ["arte", "casa"]),
-    ]
+    static let searchItems: [SearchItem] = []
 }

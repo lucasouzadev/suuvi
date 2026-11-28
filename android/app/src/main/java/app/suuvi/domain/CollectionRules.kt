@@ -20,16 +20,5 @@ object CollectionRules {
 
 fun SampleData.collectionDetail(id: String): CollectionDetail? {
     val folder = folders.firstOrNull { it.id == id } ?: return null
-    return when (id) {
-        "f1" -> CollectionDetail(
-            folder, SouvenirStatus.READY,
-            listOf(
-                PieceItem("p1", "Moeda de Lisboa", "🏺"),
-                PieceItem("p2", "Pastel", "🍰"),
-                PieceItem("p3", "Bonde 28", "🚃"),
-            ),
-        )
-        "f2" -> CollectionDetail(folder, SouvenirStatus.DRAFT, listOf(PieceItem("p4", "Ímã do café", "☕️")))
-        else -> CollectionDetail(folder, SouvenirStatus.DRAFT, emptyList())
-    }
+    return CollectionDetail(folder, SouvenirStatus.DRAFT, emptyList())
 }

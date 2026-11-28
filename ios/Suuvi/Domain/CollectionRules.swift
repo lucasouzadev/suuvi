@@ -31,19 +31,6 @@ enum CollectionRules {
 extension SampleData {
     static func collectionDetail(id: String) -> CollectionDetail? {
         guard let folder = folders.first(where: { $0.id == id }) else { return nil }
-        switch id {
-        case "f1":
-            return CollectionDetail(folder: folder, status: .ready, pieces: [
-                PieceItem(id: "p1", title: "Moeda de Lisboa", emoji: "🏺"),
-                PieceItem(id: "p2", title: "Pastel", emoji: "🍰"),
-                PieceItem(id: "p3", title: "Bonde 28", emoji: "🚃"),
-            ])
-        case "f2":
-            return CollectionDetail(folder: folder, status: .draft, pieces: [
-                PieceItem(id: "p4", title: "Ímã do café", emoji: "☕️"),
-            ])
-        default:
-            return CollectionDetail(folder: folder, status: .draft, pieces: [])
-        }
+        return CollectionDetail(folder: folder, status: .draft, pieces: [])
     }
 }
