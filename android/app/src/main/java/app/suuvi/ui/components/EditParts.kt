@@ -59,17 +59,17 @@ fun CascadeStack(emojis: List<String>, modifier: Modifier = Modifier) {
 fun HeroStack(image: String, behind: List<String>, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(SuuviRadius.md)
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Box(modifier.width(216.dp).height(240.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.width(168.dp).height(176.dp), contentAlignment = Alignment.Center) {
         behind.forEachIndexed { i, glyph ->
             Box(
                 Modifier.offset(x = ((i + 1) * (if (i % 2 == 0) 10 else -10)).dp, y = ((i + 1) * 4).dp)
-                    .size(176.dp, 224.dp).rotate(CollectionRules.tilt(i + 1) * 2)
+                    .size(128.dp, 160.dp).rotate(CollectionRules.tilt(i + 1) * 2)
                     .background(SuuviColor.canvas, shape).border(1.dp, SuuviColor.border, shape),
                 contentAlignment = Alignment.TopCenter,
             ) { EmojiImage(glyph, 36.dp, Modifier.padding(top = SuuviSpace.s2)) }
         }
         Box(
-            Modifier.size(176.dp, 224.dp).background(SuuviColor.canvas, shape).border(1.dp, SuuviColor.border, shape),
+            Modifier.size(128.dp, 160.dp).background(SuuviColor.canvas, shape).border(1.dp, SuuviColor.border, shape),
             contentAlignment = Alignment.Center,
         ) {
             val bmp = androidx.compose.runtime.remember(image) { app.suuvi.services.Thumbs.get(ctx, image) }

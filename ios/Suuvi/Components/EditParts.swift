@@ -26,8 +26,8 @@ struct CascadeStack: View {
 struct HeroStack: View {
     let image: String
     let behind: [String]
-    private let cardW: CGFloat = 176
-    private let cardH: CGFloat = 224
+    private let cardW: CGFloat = 128
+    private let cardH: CGFloat = 160
 
     var body: some View {
         ZStack {
