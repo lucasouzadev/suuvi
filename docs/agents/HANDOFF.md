@@ -12,9 +12,11 @@ Owner tested build 3 (iPhone, TestFlight). 7 items, G1 "yes" 2026-11-28: order q
 - R1.7 M: Search sheet not native (NavigationStack + .searchable; drop SampleData mock).
 
 ## State
-- Main has build 3 (09f8a16, release run 46159776782 success). Branch claude/affectionate-ramanujan-mt2ud6. No edits yet this round.
-- NOT PROVEN: any fix; Android behavior (screenshots are iOS only).
+- Done locally (unverified by CI/device): R1.2 + R1.6 (51ce42c, iOS; R1.6 cause = Buttons in List row without .buttonStyle(.plain), hypothesis), R1.7 iOS (NavigationStack + .searchable, SampleData ref removed), R1.1 iOS+Android (long-press drag reorder using FaceRules.move; Android cannot be compiled here, no gradlew).
+- Open: R1.4 (cause not located; needs owner screenshot/clarification), R1.7 Android, R1.3+R1.5 (spec, option B).
+- ci.yml runs only on PR / push main: validating needs a PR (owner decision).
+- NOT PROVEN: all of the above (no iOS/Android build run this round).
 - Privacy: owner screenshots show a real home/face; never copy into repo/PR.
 
 ## Next step
-Build R1.2, R1.4, R1.6 (iOS + Android), tests, push, watch CI.
+Owner decision on PR for CI; then R1.7 Android, R1.4, spec R1.3/R1.5.

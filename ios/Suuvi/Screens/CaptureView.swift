@@ -32,6 +32,13 @@ struct CaptureView: View {
                         ForEach(0..<CaptureRules.maxPhotos, id: \.self) { i in
                             if i < photos.count {
                                 PhotoCard(item: photos[i], lifting: lifting, tilt: CollectionRules.tilt(i)) { remove(i) }
+                                    // Arrastar e soltar reordena as faces (a primeira e a capa).
+                                    .draggable(String(i))
+                                    .dropDestination(for: String.self) { items, _ in
+                                        guard let from = items.first.flatMap({ Int($0) }) else { return false }
+                                        movePhoto(from: from, to: i)
+                                        return true
+                                    }
                             } else {
                                 EmptySlot(tilt: CollectionRules.tilt(i)) { showSource = true }
                             }
@@ -154,6 +161,14 @@ struct CaptureView: View {
     private func remove(_ i: Int) {
         guard photos.indices.contains(i) else { return }
         photos.remove(at: i)
+        built = false
+    }
+
+    /// Reordena as fotos com a mesma regra das faces (FaceRules.move, coberta pelos fixtures).
+    private func movePhoto(from: Int, to: Int) {
+        let order = FaceRules.move(photos.indices.map { "\($0)" }, from: from, to: to).compactMap { Int($0) }
+        guard order.count == photos.count, order != Array(photos.indices) else { return }
+        photos = order.map { photos[$0] }
         built = false
     }
 
