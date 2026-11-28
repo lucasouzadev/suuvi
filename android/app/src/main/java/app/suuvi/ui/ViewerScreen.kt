@@ -54,7 +54,7 @@ private class ViewerModel(val mesh: PrismMesh, val texture: ShapeLoader.Textured
 
 /** Visualizador 3D da peca: a malha e projetada e sombreada em Canvas; arrastar gira, pinca da zoom. */
 @Composable
-fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Boolean = false, embedded: Boolean = false) {
+fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Boolean = false, embedded: Boolean = false, sides: List<String> = emptyList()) {
     var yaw by remember { mutableDoubleStateOf(-30.0) }
     var pitch by remember { mutableDoubleStateOf(20.0) }
     var scale by remember { mutableDoubleStateOf(1.0) }
@@ -62,11 +62,12 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
     // Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada. startLow: so o CI.
     var smooth by remember { androidx.compose.runtime.mutableStateOf(if (startLow) false else Prefs.viewerSmooth(context)) }
     // Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-    // Montado fora da thread da interface; recarrega quando a imagem ou o modo mudam (R2.1).
-    val model by produceState<ViewerModel?>(null, image, smooth) {
+    // Montado fora da thread da interface; recarrega quando a imagem, os lados ou o modo mudam (R2.1).
+    // sides: faces laterais (SolidRules.sideFaces), dao a profundidade do solido.
+    val model by produceState<ViewerModel?>(null, image, sides, smooth) {
         value = withContext(Dispatchers.Default) {
             val rings = if (smooth) 4 else 2
-            val solid = ShapeLoader.solid(context, image, smooth)
+            val solid = ShapeLoader.solid(context, image, sides, smooth)
             val mesh = solid?.mesh ?: SampleShape.coinMesh(smooth)
             // Foto do recorte aplicada na face frontal; sem tampa em z = 0 (ou sem recorte) fica cor lisa.
             val texture = solid?.takeIf { MeshRules.frontCap(it.mesh, rings).isNotEmpty() }

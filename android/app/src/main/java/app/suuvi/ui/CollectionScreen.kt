@@ -64,7 +64,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
     val context = androidx.compose.ui.platform.LocalContext.current
     val dao = remember { app.suuvi.data.SuuviDb.get(context).dao() }
     val saved by dao.savedPieces(id).collectAsState(initial = emptyList())
-    val d = base.copy(pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true) })
+    val d = base.copy(pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces)) })
     val filled = CollectionRules.slots(d.pieces.size)
     var showProfile by rememberSaveable { mutableStateOf(startProfile) }
     var menuFor by remember { mutableStateOf<String?>(null) }

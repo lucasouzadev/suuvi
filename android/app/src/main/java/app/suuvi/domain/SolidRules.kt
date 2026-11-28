@@ -9,6 +9,9 @@ object SolidRules {
     fun sideIndices(count: Int): List<Int> =
         (if (count >= 2) listOf(1) else emptyList()) + (if (count >= 3) listOf(2) else emptyList())
 
+    /** Caminhos das faces laterais da peca (na ordem de sideIndices). */
+    fun sideFaces(faces: List<String>): List<String> = sideIndices(faces.size).map { faces[it] }
+
     /**
      * Profundidade em unidades da malha a partir da silhueta lateral: cada lado [w,h] em pixels da silhueta:
      * d = round(w*frontHeight/h) com meio para cima (minimo 1); resultado = media arredondada.

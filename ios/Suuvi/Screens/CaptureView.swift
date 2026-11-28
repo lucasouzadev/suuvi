@@ -143,7 +143,7 @@ struct CaptureView: View {
 
     private var readyBlock: some View {
         VStack(spacing: SuuviSpace.s4) {
-            ViewerView(title: "", image: FaceRules.cover(faces()), embedded: true)
+            ViewerView(title: "", image: FaceRules.cover(faces()), sides: SolidRules.sideFaces(faces()), embedded: true)
             Text("capture.ready.title").font(.system(size: 20, weight: .semibold)).foregroundStyle(SuuviColor.text)
             Text(String(format: NSLocalizedString("capture.ready.body", comment: ""), faces().count)).font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted).multilineTextAlignment(.center)
         }

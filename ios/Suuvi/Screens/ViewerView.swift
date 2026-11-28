@@ -5,6 +5,8 @@ struct ViewerView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let image: String?
+    /// Faces laterais (SolidRules.sideFaces): dao a profundidade do solido.
+    let sides: [String]
     /// Embutido (Captura): so o canvas 3D, sem cabecalho nem dica.
     var embedded = false
     /// Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada.
@@ -26,9 +28,10 @@ struct ViewerView: View {
         let rings: Int
     }
 
-    init(title: String, image: String? = nil, startLow: Bool = false, embedded: Bool = false) {
+    init(title: String, image: String? = nil, sides: [String] = [], startLow: Bool = false, embedded: Bool = false) {
         self.title = title
         self.image = image
+        self.sides = sides
         self.embedded = embedded
         let saved = UserDefaults.standard.object(forKey: "viewerSmooth") as? Bool ?? true
         _smooth = State(initialValue: startLow ? false : saved)   // startLow: so o CI
@@ -73,17 +76,17 @@ struct ViewerView: View {
         .padding(.bottom, embedded ? 0 : SuuviSpace.s4)
         .background(embedded ? Color.clear : SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
-        .task(id: "\(smooth)|\(image ?? "")") {
+        .task(id: "\(smooth)|\(image ?? "")|\(sides.joined(separator: "|"))") {
             // Recarrega quando a imagem ou o modo mudam; a malha e montada fora da thread da interface.
-            let smooth = smooth, image = image
-            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, smooth: smooth) }.value
+            let smooth = smooth, image = image, sides = sides
+            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, sides: sides, smooth: smooth) }.value
         }
     }
 
     /// Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-    private static func load(image: String?, smooth: Bool) -> Model {
+    private static func load(image: String?, sides: [String], smooth: Bool) -> Model {
         let rings = smooth ? 4 : 2
-        let solid = ShapeLoader.solid(relative: image, smooth: smooth)
+        let solid = ShapeLoader.solid(relative: image, sides: sides, smooth: smooth)
         let mesh = solid?.mesh ?? SampleShape.coinMesh(smooth: smooth)
         let textured = solid.flatMap { MeshRules.frontCap($0.mesh, rings: rings).isEmpty ? nil : $0 }
         return Model(mesh: mesh, frame: ViewerRules.framing(mesh), texture: textured, rings: rings)

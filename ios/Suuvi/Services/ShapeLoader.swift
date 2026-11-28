@@ -18,7 +18,28 @@ enum ShapeLoader {
 
     static func mesh(relative: String?) -> PrismMesh? { solid(relative: relative)?.mesh }
 
-    static func solid(relative: String?, smooth: Bool = true) -> Textured? {
+    /// sides: faces laterais (SolidRules.sideFaces); a silhueta delas da a profundidade (SolidRules.depth).
+    static func solid(relative: String?, sides: [String] = [], smooth: Bool = true) -> Textured? {
+        guard let (cg, alpha) = pixels(relative: relative) else { return nil }
+        guard let s = ShapeRules.shape(alpha: alpha, width: cg.width, height: cg.height) else { return nil }
+        let ys = s.points.map(\.y)
+        let depth = SolidRules.depth(frontHeight: (ys.max() ?? 0) - (ys.min() ?? 0), sides: sides.compactMap(sideBox)) ?? s.depth
+        guard let mesh = smooth ? ShapeRules.solid(s.points, depth: depth) : ShapeRules.lowPoly(s.points, depth: depth)
+        else { return nil }
+        return Textured(mesh: mesh, image: cg, step: s.step, ox: s.ox, oy: s.oy, unit: ShapeRules.unit(smooth: smooth))
+    }
+
+    /// Caixa [w,h] da silhueta de uma face lateral; nil = arquivo ausente ou foto sem recorte (toda opaca).
+    private static func sideBox(_ relative: String) -> [Int]? {
+        guard let (cg, alpha) = pixels(relative: relative),
+              let b = CaptureRules.alphaBounds(alpha: alpha, width: cg.width, height: cg.height),
+              b.w < cg.width || b.h < cg.height
+        else { return nil }
+        return [b.w, b.h]
+    }
+
+    /// Imagem reduzida (lado maximo maxSide) e o alfa de cada pixel.
+    private static func pixels(relative: String?) -> (CGImage, [UInt8])? {
         guard let rel = relative,
               let src = CGImageSourceCreateWithURL(ImageStore.url(relative: rel) as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
@@ -37,10 +58,6 @@ enum ShapeLoader {
             return true
         }
         guard drawn else { return nil }
-        let alpha = (0..<(w * h)).map { rgba[$0 * 4 + 3] }
-        guard let s = ShapeRules.shape(alpha: alpha, width: w, height: h),
-              let mesh = smooth ? ShapeRules.solid(s.points, depth: s.depth) : ShapeRules.lowPoly(s.points, depth: s.depth)
-        else { return nil }
-        return Textured(mesh: mesh, image: cg, step: s.step, ox: s.ox, oy: s.oy, unit: ShapeRules.unit(smooth: smooth))
+        return (cg, (0..<(w * h)).map { rgba[$0 * 4 + 3] })
     }
 }

@@ -3,8 +3,10 @@ package app.suuvi.services
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import app.suuvi.domain.CaptureRules
 import app.suuvi.domain.PrismMesh
 import app.suuvi.domain.ShapeRules
+import app.suuvi.domain.SolidRules
 
 /** Le a imagem guardada da peca e monta a malha 3D com ShapeRules. null = sem recorte (foto opaca, arquivo ausente). */
 object ShapeLoader {
@@ -16,7 +18,27 @@ object ShapeLoader {
 
     fun mesh(ctx: Context, relative: String?): PrismMesh? = solid(ctx, relative)?.mesh
 
-    fun solid(ctx: Context, relative: String?, smooth: Boolean = true): Textured? {
+    /** sides: faces laterais (SolidRules.sideFaces); a silhueta delas da a profundidade (SolidRules.depth). */
+    fun solid(ctx: Context, relative: String?, sides: List<String> = emptyList(), smooth: Boolean = true): Textured? {
+        val (bmp, alpha) = pixels(ctx, relative) ?: return null
+        val s = ShapeRules.shape(alpha, bmp.width, bmp.height) ?: return null
+        val ys = s.points.map { it.y }
+        val frontHeight = (ys.maxOrNull() ?: 0) - (ys.minOrNull() ?: 0)
+        val depth = SolidRules.depth(frontHeight, sides.mapNotNull { sideBox(ctx, it) }) ?: s.depth
+        val mesh = (if (smooth) ShapeRules.solid(s.points, depth) else ShapeRules.lowPoly(s.points, depth)) ?: return null
+        return Textured(mesh, bmp, s.step, s.ox, s.oy, ShapeRules.unit(smooth))
+    }
+
+    /** Caixa [w,h] da silhueta de uma face lateral; null = arquivo ausente ou foto sem recorte (toda opaca). */
+    private fun sideBox(ctx: Context, relative: String): List<Int>? {
+        val (bmp, alpha) = pixels(ctx, relative) ?: return null
+        val b = CaptureRules.alphaBounds(alpha, bmp.width, bmp.height) ?: return null
+        if (b.w >= bmp.width && b.h >= bmp.height) return null
+        return listOf(b.w, b.h)
+    }
+
+    /** Imagem reduzida (lado maximo MAX_SIDE) e o alfa de cada pixel. */
+    private fun pixels(ctx: Context, relative: String?): Pair<Bitmap, IntArray>? {
         if (relative == null) return null
         val file = ImageStore.file(ctx, relative)
         if (!file.exists()) return null
@@ -31,8 +53,6 @@ object ShapeLoader {
         val w = bmp.width; val h = bmp.height
         val px = IntArray(w * h)
         bmp.getPixels(px, 0, w, 0, 0, w, h)
-        val s = ShapeRules.shape(IntArray(w * h) { px[it] ushr 24 }, w, h) ?: return null
-        val mesh = (if (smooth) ShapeRules.solid(s.points, s.depth) else ShapeRules.lowPoly(s.points, s.depth)) ?: return null
-        return Textured(mesh, bmp, s.step, s.ox, s.oy, ShapeRules.unit(smooth))
+        return bmp to IntArray(w * h) { px[it] ushr 24 }
     }
 }
