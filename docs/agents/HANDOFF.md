@@ -1,27 +1,23 @@
-# HANDOFF — 2026-11-28 — build 3 feedback round R1
+# HANDOFF — 2026-11-28 — flow review round R2
 
 ## Goal / approval
-Owner feedback build 3 (iPhone, TestFlight), 7 items R1.1–R1.7. G1 "yes" 2026-11-28. Order: quick batch → R1.7+R1.1 → spec R1.3+R1.5 (option B). iOS+Android parity; fixtures first for rule changes. New build only on explicit owner order.
+Owner sent a 75 s recording of the flow (capture → build → Salvar peça). Findings R2.1–R2.8 (media kept out of repo).
+Owner "yes" 2026-11-28: "Bugs+ajustes, depois 3D". Scope, in order:
+1. One batch iOS+Android with tests: R2.1, R2.3, R2.4, R2.5, R2.6, R2.7, R2.8.
+2. Then fixtures/solid.json, then the 4-face solid (R1.5/R2.2, spec `docs/agents/specs/R1.3-R1.5-solid-from-faces.md`).
+No new build/TestFlight without explicit owner order. No PR unless asked.
 
-## State (verified 2026-11-28)
-- Implementation: R1.1/R1.2/R1.4/R1.6/R1.7 in main (PR #3 merged, merge commit e1a6fd8). CI head 3147e57: success (run 46165004946).
-- Merge: DONE (PR #3, 2026-11-28 16:48Z).
-- Production/TestFlight: build main e1a6fd8 `release` run 46167277661 IN PROGRESS at last check (16:50Z). Not verified.
-- Spec R1.3+R1.5: decided in `docs/agents/specs/R1.3-R1.5-solid-from-faces.md` (commit 7686d79). Depth = side silhouette; sides textured from captures; 1 face = prism. Code and fixtures NOT started.
-- Branch `claude/affectionate-ramanujan-mt2ud6` = pushed, 7686d79.
-
-## Gates
-- Lint/unit/build (iOS, Android): NOT RUN here (no Xcode/SDK); CI run 46165004946 green for PR head; release run pending.
-- Android compile of R1.1/R1.7 Swift/Kotlin changes: only proven if release android job passes.
-- Device validation (R1.2, R1.4, R1.6, R1.7, R1.1): NOT RUN — owner device pending.
+## State
+- Branch `claude/affectionate-ramanujan-mt2ud6`; main = e1a6fd8.
+- Implementation step 1 (R2 batch): DONE in code — 301fad4 + ledger 26ba810, pushed. CI for 26ba810: PENDING (ci-watcher).
+- Implementation step 2, slice 1: fixtures/solid.json + `SolidRules` (sideIndices, depth from side silhouette) iOS+Android with fixture tests. Python mirror PASS; platform tests NOT RUN locally (CI only).
+- QA (device): NOT RUN. Production: no new build.
+- Rework ledger: `docs/agents/REWORK_LEDGER.md` (R1.3→R2.1 viewer, R1.4→R2.3 faces overflow).
 
 ## Next step
-Owner "sim" to start fixtures/solid.json, then code iOS+Android. Read release run 46167277661 result.
-
-## Owner tests (PHYSICAL)
-- R1.1 reorder faces (long-press), R1.2 footer, R1.4 hero size, R1.6 Formato padrão, R1.7 native search.
-- R1.3/R1.5 pending spec build.
+Slice 2: wire `SolidRules.depth` into the solid build — front contour height from faces[0], side boxes from
+`CaptureRules.alphaBounds` of faces[1]/[2]; fallback to current depth when nil. Slice 3: side textures.
 
 ## Risks
-- R1.4 and R1.6 causes unproven (hypotheses).
-- Canary not configured: ask owner once.
+- R2.1 cause only INFERRED (simulator cannot reproduce cutout); confirm on device.
+- Canary not configured. Stale scheduled task trig_01MC4yT3PMLSX1hhxXRf25ip: owner may cancel.
