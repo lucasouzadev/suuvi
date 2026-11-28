@@ -92,3 +92,7 @@
 "shelf.mode.grid" = "Grid";
 "shelf.mode.list" = "List";
 "a11y.more" = "More options";
+"folder.name" = "Name";
+"folder.place" = "Place";
+"folder.date" = "Date";
+"folder.save" = "Save";

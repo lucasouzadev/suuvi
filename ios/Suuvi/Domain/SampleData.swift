@@ -2,13 +2,15 @@ import Foundation
 
 /// Linha da lista da Shelf (resumo de uma colecao).
 struct ShelfItem: Identifiable {
-    let id = UUID()
+    /// Id da pasta: a Shelf abre a colecao por ele (nao pelo nome).
+    let folderId: String
     let name: String
     let emoji: String
     let place: String
     let tier: PieceTier
     let number: Int
     let status: SouvenirStatus
+    var id: String { folderId }
 }
 
 struct DailyPick {
@@ -28,9 +30,10 @@ extension DailyPick {
 
 /// Dados de exemplo ate a Shelf ler do banco local.
 enum SampleData {
-    static let collection: [ShelfItem] = [
-        ShelfItem(name: "Minha coleção", emoji: "🪙", place: "", tier: .coin, number: 0, status: .draft),
-    ]
+    /// Linhas da Shelf a partir das pastas (mesmo id usado para abrir a colecao).
+    static func shelfItems(_ folders: [FolderItem]) -> [ShelfItem] {
+        folders.map { ShelfItem(folderId: $0.id, name: $0.name, emoji: $0.emoji, place: $0.place, tier: .coin, number: $0.number, status: .draft) }
+    }
     static let received: [ShelfItem] = []
     static let dailyPicks: [DailyPick] = []
 }

@@ -32,7 +32,7 @@ enum CollectionRules {
 
 extension SampleData {
     static func collectionDetail(id: String) -> CollectionDetail? {
-        guard let folder = folders.first(where: { $0.id == id }) else { return nil }
+        guard let folder = sampleFolders.first(where: { $0.id == id }) else { return nil }
         return CollectionDetail(folder: folder, status: .draft, pieces: [])
     }
 }

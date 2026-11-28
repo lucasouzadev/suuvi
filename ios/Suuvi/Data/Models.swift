@@ -73,6 +73,22 @@ final class Asset {
     }
 }
 
+/// Pasta editavel (nome, @lugar, dia base). Sem registro = valores de exemplo (SampleData.folders).
+@Model
+final class SavedFolder {
+    @Attribute(.unique) var id: String
+    var name: String
+    var place: String
+    var baseEpochDay: Int
+
+    init(id: String, name: String, place: String, baseEpochDay: Int) {
+        self.id = id
+        self.name = name
+        self.place = place
+        self.baseEpochDay = baseEpochDay
+    }
+}
+
 /// Peca criada pela Edicao, guardada por colecao (folderId). O #n vem de PieceRules/Numbering.
 @Model
 final class SavedPiece {

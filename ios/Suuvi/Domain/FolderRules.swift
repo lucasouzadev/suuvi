@@ -35,19 +35,18 @@ extension FolderRules {
 }
 
 extension SampleData {
-    /// Pastas de exemplo com o ultimo uso atualizado pelas pecas salvas no banco.
-    static func folders(usedBy saved: [SavedPiece]) -> [FolderItem] {
-        folders.map { f in
+    /// Pastas: exemplos sobrepostos pelo que o usuario salvou (nome, lugar, dia base).
+    /// Ultimo uso = maior entre o dia base e o dia das pecas salvas.
+    static func folders(usedBy saved: [SavedPiece], stored: [SavedFolder] = []) -> [FolderItem] {
+        sampleFolders.map { f in
+            let s = stored.first { $0.id == f.id }
             let days = saved.filter { $0.folderId == f.id }.map { ShelfRules.todayEpochDay(now: $0.createdAt) }
-            return FolderItem(id: f.id, name: f.name, emoji: f.emoji, place: f.place, number: f.number,
-                              lastUsedEpochDay: FolderRules.lastUsed(base: f.lastUsedEpochDay, pieceDays: days))
+            return FolderItem(id: f.id, name: s?.name ?? f.name, emoji: f.emoji, place: s?.place ?? f.place, number: f.number,
+                              lastUsedEpochDay: FolderRules.lastUsed(base: s?.baseEpochDay ?? f.lastUsedEpochDay, pieceDays: days))
         }
     }
 
-    /// Id da pasta pelo nome (a Shelf de exemplo resume as mesmas colecoes).
-    static func folderId(forName name: String) -> String? { folders.first { $0.name == name }?.id }
-
-    static let folders: [FolderItem] = [
+    static let sampleFolders: [FolderItem] = [
         FolderItem(id: "f1", name: "Minha coleção", emoji: "🪙", place: "", number: 0, lastUsedEpochDay: 0),
     ]
 }

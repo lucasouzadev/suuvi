@@ -96,4 +96,8 @@
     <string name="shelf_mode_grid">Grid</string>
     <string name="shelf_mode_list">List</string>
     <string name="a11y_more">More options</string>
+    <string name="folder_name">Name</string>
+    <string name="folder_place">Place</string>
+    <string name="folder_date">Date</string>
+    <string name="folder_save">Save</string>
 </resources>

@@ -71,3 +71,12 @@ data class SavedPiece(
     /** Faces (ate 4 imagens, separadas por '|'; a primeira = imagePath). null = so a imagem da capa. Ver FaceRules. */
     val faces: String? = null,
 )
+
+/** Pasta editavel (nome, @lugar, dia base). Uma pasta por colecao; sem linha = valores de exemplo. */
+@Entity(tableName = "saved_folders")
+data class SavedFolder(
+    @PrimaryKey val id: String,
+    val name: String,
+    val place: String,
+    val baseEpochDay: Long,
+)

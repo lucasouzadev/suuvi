@@ -65,7 +65,15 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
     val context = androidx.compose.ui.platform.LocalContext.current
     val dao = remember { app.suuvi.data.SuuviDb.get(context).dao() }
     val saved by dao.savedPieces(id).collectAsState(initial = emptyList())
-    val d = base.copy(pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces)) })
+    val folders by dao.savedFolders().collectAsState(initial = emptyList())
+    val stored = folders.firstOrNull { it.id == id }
+    // Nome, lugar e dia base editados sobrepoem o exemplo; ultimo uso = maior entre o dia base e as pecas.
+    val folder = base.folder.copy(
+        name = stored?.name ?: base.folder.name,
+        place = stored?.place ?: base.folder.place,
+        lastUsedEpochDay = app.suuvi.domain.FolderRules.lastUsed(stored?.baseEpochDay ?: base.folder.lastUsedEpochDay, saved.map { ShelfRules.epochDay(it.createdAt) }),
+    )
+    val d = base.copy(folder = folder, pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces)) })
     val filled = CollectionRules.slots(d.pieces.size)
     var showProfile by rememberSaveable { mutableStateOf(startProfile) }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -92,7 +100,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
             },
         )
     }
-    if (showProfile) CollectionProfileSheet(d, onDismiss = { showProfile = false })
+    if (showProfile) CollectionProfileSheet(d, stored = stored, onDismiss = { showProfile = false }, onPiece = onPiece)
     Column(
         Modifier.fillMaxSize().background(SuuviColor.bg)
             .windowInsetsPadding(WindowInsets.systemBars)

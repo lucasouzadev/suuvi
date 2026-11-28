@@ -96,4 +96,8 @@
     <string name="shelf_mode_grid">Grade</string>
     <string name="shelf_mode_list">Lista</string>
     <string name="a11y_more">Mais opções</string>
+    <string name="folder_name">Nome</string>
+    <string name="folder_place">Lugar</string>
+    <string name="folder_date">Data</string>
+    <string name="folder_save">Salvar</string>
 </resources>

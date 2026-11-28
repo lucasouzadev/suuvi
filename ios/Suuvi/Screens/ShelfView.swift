@@ -17,11 +17,11 @@ struct ShelfView: View {
     var onOpen: (String) -> Void = { _ in }
 
     @Query private var saved: [SavedPiece]
+    @Query private var folders: [SavedFolder]
     /// Colecao: da mais usada para a menos usada (peca nova sobe a pasta). Recebidas: ordem original.
     private var items: [ShelfItem] {
         if segment != 0 { return SampleData.received }
-        return FolderRules.ordered(SampleData.folders(usedBy: saved))
-            .compactMap { f in SampleData.collection.first { $0.name == f.name } }
+        return SampleData.shelfItems(FolderRules.ordered(SampleData.folders(usedBy: saved, stored: folders)))
     }
     /// Sorteio do dia entre os exemplos e as pecas salvas (qualquer uma; a nota, se houver, vira o texto do card).
     private var daily: DailyPick? {
@@ -45,13 +45,13 @@ struct ShelfView: View {
                 if mode.wrappedValue == "grid" {
                     LazyVGrid(columns: gridColumns, spacing: SuuviSpace.s3) {
                         ForEach(items) { item in
-                            Button { Haptics.play(.tap); onOpen(item.name) } label: { ShelfCell(item: item) }.buttonStyle(.plain)
+                            Button { Haptics.play(.tap); onOpen(item.folderId) } label: { ShelfCell(item: item) }.buttonStyle(.plain)
                         }
                     }
                 } else {
                     LazyVStack(spacing: 0) {
                         ForEach(items) { item in
-                            Button { Haptics.play(.tap); onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
+                            Button { Haptics.play(.tap); onOpen(item.folderId) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
                         }
                     }
                 }

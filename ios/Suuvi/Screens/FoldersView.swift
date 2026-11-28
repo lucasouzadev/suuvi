@@ -8,7 +8,8 @@ struct FoldersView: View {
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s3),
                            GridItem(.flexible(), spacing: SuuviSpace.s3)]
     @Query private var saved: [SavedPiece]
-    private var items: [FolderItem] { FolderRules.ordered(SampleData.folders(usedBy: saved)) }
+    @Query private var stored: [SavedFolder]
+    private var items: [FolderItem] { FolderRules.ordered(SampleData.folders(usedBy: saved, stored: stored)) }
 
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {

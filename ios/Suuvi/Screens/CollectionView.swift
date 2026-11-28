@@ -21,17 +21,20 @@ struct CollectionView: View {
     @State private var asked = false
     @State private var showProfile: Bool
     @Query(sort: \SavedPiece.number) private var saved: [SavedPiece]
+    @Query private var folders: [SavedFolder]
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s4),
                            GridItem(.flexible(), spacing: SuuviSpace.s4)]
 
     var body: some View {
         if let base = SampleData.collectionDetail(id: id) {
             let extra = saved.filter { $0.folderId == id }.map { PieceItem(id: $0.id.uuidString, title: $0.title, emoji: $0.emoji, imagePath: $0.imagePath, saved: true, faces: FaceRules.decode($0.faces)) }
-            content(CollectionDetail(folder: base.folder, status: base.status, pieces: base.pieces + extra))
+            let stored = folders.first { $0.id == id }
+            let folder = SampleData.folders(usedBy: saved, stored: folders).first { $0.id == id } ?? base.folder
+            content(CollectionDetail(folder: folder, status: base.status, pieces: base.pieces + extra), stored: stored)
         }
     }
 
-    private func content(_ d: CollectionDetail) -> some View {
+    private func content(_ d: CollectionDetail, stored: SavedFolder?) -> some View {
         let filled = CollectionRules.slots(count: d.pieces.count)
         return VStack(spacing: SuuviSpace.s4) {
             ZStack {
@@ -100,7 +103,7 @@ struct CollectionView: View {
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
-        .sheet(isPresented: $showProfile) { CollectionProfileView(detail: d) }
+        .sheet(isPresented: $showProfile) { CollectionProfileView(detail: d, stored: stored, onPiece: onPiece) }
         .confirmationDialog("delete.title", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                             titleVisibility: .visible, presenting: pendingDelete) { p in
             Button("delete.confirm", role: .destructive) { Haptics.play(.destructive); delete(p) }

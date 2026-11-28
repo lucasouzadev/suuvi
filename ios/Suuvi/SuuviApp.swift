@@ -45,7 +45,7 @@ struct SuuviApp: App {
                     onSettings: { path.append(.settings) },
                     onCreate: { path.append(.capture("f1", sample: false)) },
                     onSearch: { showSearch = true },
-                    onOpen: { name in if let id = SampleData.folderId(forName: name) { path.append(.collection(id)) } }
+                    onOpen: { path.append(.collection($0)) }
                 )
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: Route.self) { route in
@@ -72,7 +72,7 @@ struct SuuviApp: App {
             .sheet(isPresented: $showSearch) { SearchView() }
             .modifier(DebugSeed())
         }
-        .modelContainer(for: [SouvenirCollection.self, Souvenir.self, Asset.self, SavedPiece.self])
+        .modelContainer(for: [SouvenirCollection.self, Souvenir.self, Asset.self, SavedPiece.self, SavedFolder.self])
     }
 
     /// Peca nova salva: tira Edit e Capture da pilha e para na colecao (cria a rota se veio da estante).
