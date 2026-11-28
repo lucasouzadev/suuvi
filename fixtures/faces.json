@@ -1,5 +1,5 @@
 {
- "_about": "Casos compartilhados das faces da peca (ate 4 imagens, relativas a pasta do app). encode: lista -> texto unico separado por '|' (vazio = null); decode: inverso (null/vazio = lista vazia, ignora itens vazios). fromCapture: por foto, o recorte se existir, senao a propria foto (ordem preservada, ate 4). cover: primeira face ou null. add: acrescenta ate 4 (ignora repetida e vazia). remove: tira o indice (fora do intervalo = igual). move: troca a posicao from->to (invalido = igual). replace: troca o item do indice. stage: etapa da Captura (empty, lift, lifting, build, building, ready).",
+ "_about": "Casos compartilhados das faces da peca (ate 4 imagens, relativas a pasta do app). encode: lista -> texto unico separado por '|' (vazio = null); decode: inverso (null/vazio = lista vazia, ignora itens vazios). fromCapture: por foto, o recorte se existir, senao a propria foto (ordem preservada, ate 4). cover: primeira face ou null. add: acrescenta ate 4 (ignora repetida e vazia). remove: tira o indice (fora do intervalo = igual). move: troca a posicao from->to (invalido = igual). replace: troca o item do indice. stage: etapa da Captura (empty, lift, lifting, build, building, ready). actions: acoes do menu de cada face, em ordem (left se nao for a primeira, replace sempre, remove se houver mais de uma, right se nao for a ultima; indice invalido = nenhuma).",
  "max": 4,
  "encode": [
   {
@@ -235,5 +235,13 @@
     "a"
    ]
   }
+ ],
+ "actions": [
+  {"name": "unica", "index": 0, "count": 1, "expect": ["replace"]},
+  {"name": "primeira de 4", "index": 0, "count": 4, "expect": ["replace", "remove", "right"]},
+  {"name": "meio", "index": 1, "count": 4, "expect": ["left", "replace", "remove", "right"]},
+  {"name": "ultima", "index": 3, "count": 4, "expect": ["left", "replace", "remove"]},
+  {"name": "fora", "index": 4, "count": 4, "expect": []},
+  {"name": "negativo", "index": -1, "count": 2, "expect": []}
  ]
 }

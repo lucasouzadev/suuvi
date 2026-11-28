@@ -26,9 +26,12 @@ struct EditView: View {
     @State private var replacing: Int?
     @State private var showFacePicker = false
     @State private var facePick: PhotosPickerItem?
+    /// Fim do fluxo de criacao: depois de salvar, voltar/Concluir vai para a colecao, nao para a captura (R2.4).
+    private let onFinish: (() -> Void)?
 
-    init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, pieceId: String? = nil) {
+    init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, pieceId: String? = nil, onFinish: (() -> Void)? = nil) {
         self.folderId = folderId
+        self.onFinish = onFinish
         self.pieceId = pieceId
         self.image = image
         self.autoCreate = autoCreate
@@ -95,7 +98,7 @@ struct EditView: View {
             ZStack {
                 Text(saved ? LocalizedStringKey("edit.saved.title") : (pieceId == nil ? LocalizedStringKey("edit.title") : LocalizedStringKey("edit.title.edit"))).font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.text)
                 HStack {
-                    IconButton(icon: "ic_chevron_left", label: "a11y.back") { dismiss() }
+                    IconButton(icon: "ic_chevron_left", label: "a11y.back") { leave() }
                     Spacer()
                     if saved {
                         SuuviIcon(name: "ic_check").foregroundStyle(SuuviColor.accentInk)
@@ -136,7 +139,7 @@ struct EditView: View {
                 .padding(.top, shownImage == nil ? SuuviSpace.s3 : SuuviSpace.s7)
             }
             Button {
-                if saved { dismiss() } else { save() }
+                if saved { leave() } else { save() }
             } label: {
                 Text(saved ? "edit.done" : "edit.save")
                     .font(.system(size: 17, weight: .semibold))
@@ -165,6 +168,10 @@ struct EditView: View {
             // So para o CI: cria uma peca sozinha, para provar que salvar grava no banco.
             if autoCreate && !saved { title = image == "@sample" ? "Cha" : "Bonde 29"; place = "lisboa"; tag = "viagem"; note = image == "@sample" ? "Chá numa tarde de chuva." : "Bonde amarelo da linha 28."; save() }
         }
+    }
+
+    private func leave() {
+        if saved, let onFinish { onFinish() } else { dismiss() }
     }
 
     /// Valida, normaliza, emite o #n e grava. Nada acontece se a peca for invalida.

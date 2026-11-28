@@ -10,7 +10,19 @@ final class ViewerFixtureTests: XCTestCase {
         let name: String; let yaw: Double; let pitch: Double; let scale: Double
         let size: [Double]; let frame: [Double]; let tex: Tex; let unit: Int?; let expect: [Double]
     }
-    private struct Fixture: Decodable { let drag: [Drag]; let zoom: [Zoom]; let framing: [Framing]; let frontAffine: [Affine] }
+    private struct PlaneAffine: Decodable {
+        let name: String; let yaw: Double; let pitch: Double; let scale: Double
+        let size: [Double]; let frame: [Double]; let plane: [Double]; let expect: [Double]
+    }
+    private struct BackPlane: Decodable { let name: String; let box: [Int]; let bounds: [Double]; let z: Double; let expect: [Double] }
+    private struct SidePlane: Decodable {
+        let name: String; let left: Bool; let box: [Int]; let yRange: [Double]; let x: Double; let zRange: [Double]; let expect: [Double]
+    }
+    private struct Region: Decodable { let name: String; let tri: [Int]; let ring: Int; let rings: Int; let nx: Double; let expect: String }
+    private struct Fixture: Decodable {
+        let drag: [Drag]; let zoom: [Zoom]; let framing: [Framing]; let frontAffine: [Affine]
+        let planeAffine: [PlaneAffine]; let backPlane: [BackPlane]; let sidePlane: [SidePlane]; let region: [Region]
+    }
 
     private func load() throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath)
@@ -37,6 +49,37 @@ final class ViewerFixtureTests: XCTestCase {
                                               frame: (c.frame[0], c.frame[1], c.frame[2], c.frame[3]), step: c.tex.step, ox: c.tex.ox, oy: c.tex.oy, unit: c.unit ?? 16)
             XCTAssertEqual(got.count, 6, c.name)
             for (g, w) in zip(got, c.expect) { XCTAssertEqual(g, w, accuracy: 1e-6, c.name) }
+        }
+    }
+
+    func testPlaneAffine() throws {
+        for c in try load().planeAffine {
+            let got = ViewerRules.planeAffine(yaw: c.yaw, pitch: c.pitch, scale: c.scale, width: c.size[0], height: c.size[1],
+                                              frame: (c.frame[0], c.frame[1], c.frame[2], c.frame[3]), plane: c.plane)
+            XCTAssertEqual(got.count, 6, c.name)
+            for (g, w) in zip(got, c.expect) { XCTAssertEqual(g, w, accuracy: 1e-6, c.name) }
+        }
+    }
+
+    func testBackPlane() throws {
+        for c in try load().backPlane {
+            let got = ViewerRules.backPlane(box: c.box, bounds: c.bounds, z: c.z)
+            XCTAssertEqual(got.count, 9, c.name)
+            for (g, w) in zip(got, c.expect) { XCTAssertEqual(g, w, accuracy: 1e-9, c.name) }
+        }
+    }
+
+    func testSidePlane() throws {
+        for c in try load().sidePlane {
+            let got = ViewerRules.sidePlane(left: c.left, box: c.box, yRange: c.yRange, x: c.x, zRange: c.zRange)
+            XCTAssertEqual(got.count, 9, c.name)
+            for (g, w) in zip(got, c.expect) { XCTAssertEqual(g, w, accuracy: 1e-9, c.name) }
+        }
+    }
+
+    func testRegion() throws {
+        for c in try load().region {
+            XCTAssertEqual(ViewerRules.region(tri: c.tri, ring: c.ring, rings: c.rings, nx: c.nx), c.expect, c.name)
         }
     }
 

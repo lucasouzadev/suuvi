@@ -1,26 +1,30 @@
-# HANDOFF — 2026-11-28 — build 3 feedback round R1 (7 items)
+# HANDOFF — 2026-11-28 — flow review round R2, 4-face solid slice 3
 
 ## Goal / approval
-Owner tested build 3 (iPhone, TestFlight). 7 items, G1 "yes" 2026-11-28: order quick batch R1.2/R1.4/R1.6 -> R1.7 + R1.1 -> spec R1.3/R1.5 (option B: solid built from the 4 faces, spinning viewer, fix blank preview). iOS+Android parity, fixtures first for rule changes. New build only on explicit owner order.
-
-## Items
-- R1.1 M: drag-and-drop reorder of faces in "Nova peca" (FaceRules.move exists; UI + fixtures parity).
-- R1.2 XS: "Construir modelo" CTA collides with the "Fotos n/4" counter (CaptureView footer ZStack).
-- R1.3+R1.5 L: "Modelo pronto" shows no real result; model must be built from the 4 faces (spec first).
-- R1.4 S: unnecessary zoom on "Salvar peca" when the faces carousel is visible.
-- R1.6 S: "Formato padrao" switch in Settings does not change (cause not found; systematic-debug).
-- R1.7 M: Search sheet not native (NavigationStack + .searchable; drop SampleData mock).
+Owner sent a 75 s recording of the flow (capture → build → Salvar peça). Findings R2.1–R2.8 (media kept out of repo).
+Owner "yes" 2026-11-28: "Bugs+ajustes, depois 3D". Scope, in order:
+1. One batch iOS+Android with tests: R2.1, R2.3–R2.8. DONE.
+2. fixtures/solid.json, then the 4-face solid (R1.5/R2.2, spec `docs/agents/specs/R1.3-R1.5-solid-from-faces.md`).
+Owner decision 2026-11-28 (slice 3): "Traseira + laterais" — faces[3] on the back cap (mirrored); faces[1]/faces[2]
+projected along x onto the left (-x) / right (+x) walls; slight distortion on curved walls accepted.
+No new build/TestFlight without explicit owner order. Owner chose "Abrir PR" (CI only, agent never merges).
 
 ## State
-- Done locally (unverified by CI/device): R1.2 + R1.6 (51ce42c, iOS; R1.6 cause = Buttons in List row without .buttonStyle(.plain), hypothesis), R1.7 iOS (NavigationStack + .searchable, SampleData ref removed), R1.1 iOS+Android (long-press drag reorder using FaceRules.move; Android cannot be compiled here, no gradlew).
-- R1.7 Android: SampleData mock removed (screen already full-screen Compose; no SDK here, compile via CI only).
-- Open: R1.4 (cause not located: HeroStack uses Thumbs (low-res?) scaledToFit in 176x224 above FacesStrip; needs owner clarification), R1.3+R1.5 (spec, option B).
-- ci.yml runs only on PR / push main: validating needs a PR (owner decision).
-- NOT PROVEN: all of the above (no iOS/Android build run this round).
-- Privacy: owner screenshots show a real home/face; never copy into repo/PR.
-
-- R1.4 done as hypothesis: hero card 176x224 -> 128x160 (iOS+Android), approved symptom "foto grande no topo".
-- PR #3 open (head 05572d1), ci-watcher running; verdict pending.
+- Branch `claude/affectionate-ramanujan-mt2ud6`; main = e1a6fd8.
+- Pushed: 301fad4 (R2 batch), 26ba810 (ledger), 38f6c09 (slice 1: solid.json + SolidRules), 7c10606 (slice 2: depth from sides).
+- Slice 3 (this commit): fixtures viewer.json (planeAffine, backPlane, sidePlane, region) + solid.json (back);
+  ViewerRules/SolidRules iOS+Android; ShapeLoader skins (back/left/right); viewers draw per-region textured paths;
+  callers pass all `faces`. Python mirror PASS. Platform tests: NOT RUN locally (no SDK).
+- PR #4 open (head 40de97a → main): https://github.com/lucasouzadev/suuvi/pull/4 — not merged; merge is the owner's call.
+- CI: PENDING on PR #4 (ci-watcher running). Last green before: 3147e57 https://github.com/lucasouzadev/suuvi/actions/runs/46165004946
+- QA (device): NOT RUN. Production: no new build.
 
 ## Next step
-Read CI verdict (heal red on branch), then spec R1.3/R1.5 option B. Canary not configured: ask owner.
+Read CI verdict on PR #4; heal red on the branch. Then owner device check of R2 fixes + slice 3; owner merges.
+
+## Risks
+- R2.1 cause only INFERRED; confirm on device.
+- Side mapping (faces[1] → -x wall) and mirrored back need device check; curved-wall projection approximate.
+- Painter sort uses each merged region's mean depth; may misorder vs plain triangles on concave shapes.
+- Swift/Kotlin compile only proven in CI.
+- Stale scheduled task trig_01MC4yT3PMLSX1hhxXRf25ip: owner may cancel.

@@ -30,4 +30,15 @@ object FaceRules {
 
     fun replace(faces: List<String>, index: Int, path: String): List<String> =
         if (index !in faces.indices || path.isEmpty()) faces else faces.mapIndexed { i, f -> if (i == index) path else f }
+
+    /** Acoes do menu de uma face, em ordem: left, replace, remove, right (fixtures/faces.json "actions"). */
+    fun actions(index: Int, count: Int): List<String> {
+        if (index < 0 || index >= count) return emptyList()
+        return buildList {
+            if (index > 0) add("left")
+            add("replace")
+            if (count > 1) add("remove")
+            if (index < count - 1) add("right")
+        }
+    }
 }

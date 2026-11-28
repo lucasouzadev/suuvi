@@ -188,7 +188,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
         ) {
             if (stage == CaptureStage.READY) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
-                    Box(Modifier.fillMaxWidth().height(240.dp)) { ViewerScreen("", model, {}, embedded = true) }
+                    Box(Modifier.fillMaxWidth().height(240.dp)) { ViewerScreen("", model, {}, embedded = true, faces = faceList()) }
                     Text(stringResource(R.string.capture_ready_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, textAlign = TextAlign.Center)
                     Text(stringResource(R.string.capture_ready_body, photos.size), fontSize = 15.sp, color = SuuviColor.textMuted, textAlign = TextAlign.Center)
                 }
@@ -243,8 +243,9 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                 fontSize = 15.sp, color = if (anyFailed) SuuviColor.danger else SuuviColor.textMuted, textAlign = TextAlign.Center,
             )
         }
-        Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        // Contador em cima, CTA centrado embaixo: nada divide a linha com o botao (R2.5).
+        Column(Modifier.fillMaxWidth().padding(bottom = SuuviSpace.s2), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_timer), null, Modifier.size(16.dp), tint = SuuviColor.textMuted)
                 Text(
                     " " + stringResource(R.string.capture_count, photos.size, CaptureRules.MAX_PHOTOS),
@@ -284,7 +285,6 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                     fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 )
             }
-            Box(Modifier.weight(1f))
         }
     }
 }

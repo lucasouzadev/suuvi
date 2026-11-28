@@ -37,6 +37,7 @@ import app.suuvi.design.SuuviColor
 import app.suuvi.design.SuuviRadius
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.CollectionRules
+import app.suuvi.domain.EditRules
 
 /** Cascata de cards sobrepostos e inclinados (lado esquerdo da Edicao). */
 @Composable
@@ -88,6 +89,7 @@ fun HeroStack(image: String, behind: List<String>, modifier: Modifier = Modifier
 @Composable
 fun PillField(number: Int, hint: String, text: String, onChange: (String) -> Unit, done: Boolean) {
     val pill = RoundedCornerShape(SuuviRadius.pill)
+    val check = EditRules.showCheck(done, text)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp)
             .background(if (done) SuuviColor.canvas else SuuviColor.bg, pill)
@@ -96,10 +98,10 @@ fun PillField(number: Int, hint: String, text: String, onChange: (String) -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(26.dp).border(1.5.dp, if (done) SuuviColor.accentInk else SuuviColor.border, CircleShape),
+            Modifier.size(26.dp).border(1.5.dp, if (check) SuuviColor.accentInk else SuuviColor.border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(14.dp), tint = SuuviColor.accentInk)
+            if (check) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(14.dp), tint = SuuviColor.accentInk)
             else Text("$number", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.textMuted)
         }
         Spacer(Modifier.width(SuuviSpace.s2))

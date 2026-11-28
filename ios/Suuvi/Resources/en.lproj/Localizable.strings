@@ -60,8 +60,8 @@
 "capture.title" = "New piece";
 "capture.caption" = "(up to 4 photos: front, sides, back)";
 "capture.count" = "Photos: %d/%d";
-"capture.lift" = "Lift";
-"capture.lifting" = "Lifting…";
+"capture.lift" = "Cut out";
+"capture.lifting" = "Cutting out…";
 "capture.create" = "Create piece";
 "capture.add" = "Add a photo";
 "capture.take" = "Take photo";
@@ -88,3 +88,4 @@
 "faces.replace" = "Replace";
 "faces.remove" = "Remove";
 "faces.add" = "Add face";
+"faces.hint" = "Tap a face to move, replace or remove it.";

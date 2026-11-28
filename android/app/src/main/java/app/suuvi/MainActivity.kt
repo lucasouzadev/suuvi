@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
             var captureFrom by rememberSaveable { mutableStateOf(Screen.SHELF) }
             var pieceTitle by rememberSaveable { mutableStateOf(if (route == "viewercutout") "Coração" else if (route == "viewerphoto" || route == "viewerlow") "Xícara" else "Moeda de Lisboa") }
             var viewerImage by rememberSaveable { mutableStateOf(cutout) }
+            var viewerFaces by rememberSaveable { mutableStateOf<String?>(null) }   // faces da peca (FaceRules.encode)
             var pieceImage by rememberSaveable { mutableStateOf<String?>(null) }
             var editingId by rememberSaveable { mutableStateOf<String?>(if (route == "editpiece") "first" else null) }
             BackHandler(enabled = screen != Screen.SHELF) {
@@ -82,9 +83,9 @@ class MainActivity : ComponentActivity() {
                     onEdit = { editingId = it.id; screen = Screen.EDIT },
                     askDeleteFirst = route == "deleteask",
                     startProfile = intent.getStringExtra("route") == "profile",
-                    onPiece = { pieceTitle = it.title; viewerImage = it.imagePath; screen = Screen.VIEWER },
+                    onPiece = { pieceTitle = it.title; viewerImage = it.imagePath; viewerFaces = app.suuvi.domain.FaceRules.encode(it.faces); screen = Screen.VIEWER },
                 )
-                Screen.VIEWER -> ViewerScreen(pieceTitle, viewerImage, onBack = { screen = Screen.COLLECTION }, startLow = route == "viewerlow")
+                Screen.VIEWER -> ViewerScreen(pieceTitle, viewerImage, onBack = { screen = Screen.COLLECTION }, startLow = route == "viewerlow", faces = app.suuvi.domain.FaceRules.decode(viewerFaces))
                 Screen.EDIT -> EditScreen(collectionId, preset, autoCreate = intent.getStringExtra("route") in listOf("created", "createdphoto"), image = if (intent.getStringExtra("route") == "createdphoto") "@sample" else pieceImage, pieceId = editingId, onBack = { screen = Screen.COLLECTION })
                 Screen.CAPTURE -> CaptureScreen(
                     onBack = { screen = captureFrom },

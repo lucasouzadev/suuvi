@@ -28,5 +28,6 @@ class FaceFixtureTest {
     @Test fun add() = each("add") { assertEquals(it.getString("name"), strs(it.getJSONArray("expect")), FaceRules.add(strs(it.getJSONArray("faces")), it.getString("path"))) }
     @Test fun remove() = each("remove") { assertEquals(it.getString("name"), strs(it.getJSONArray("expect")), FaceRules.remove(strs(it.getJSONArray("faces")), it.getInt("index"))) }
     @Test fun move() = each("move") { assertEquals(it.getString("name"), strs(it.getJSONArray("expect")), FaceRules.move(strs(it.getJSONArray("faces")), it.getInt("from"), it.getInt("to"))) }
+    @Test fun actions() = each("actions") { assertEquals(it.getString("name"), strs(it.getJSONArray("expect")), FaceRules.actions(it.getInt("index"), it.getInt("count"))) }
     @Test fun replace() = each("replace") { assertEquals(it.getString("name"), strs(it.getJSONArray("expect")), FaceRules.replace(strs(it.getJSONArray("faces")), it.getInt("index"), it.getString("path"))) }
 }

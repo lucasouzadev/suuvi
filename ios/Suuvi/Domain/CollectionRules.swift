@@ -7,6 +7,8 @@ struct PieceItem: Identifiable {
     var imagePath: String? = nil
     /// true = peca salva pelo usuario (pode editar/apagar); false = exemplo.
     var saved: Bool = false
+    /// Faces da peca (FaceRules.decode); vazio = so imagePath.
+    var faces: [String] = []
 }
 
 struct CollectionDetail {

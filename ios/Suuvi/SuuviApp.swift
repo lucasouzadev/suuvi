@@ -7,7 +7,7 @@ enum Route: Hashable {
     case capture(String, sample: Bool)
     case collection(String)
     case edit(String, preset: Bool, auto: Bool = false, image: String? = nil)
-    case viewer(String, image: String? = nil)
+    case viewer(String, image: String? = nil, faces: [String] = [])
     case editPiece(String, pieceId: String)
 }
 
@@ -58,14 +58,14 @@ struct SuuviApp: App {
                         case .folders:
                             FoldersView(onOpen: { path.append(.collection($0)) }).toolbar(.hidden, for: .navigationBar)
                         case .collection(let id):
-                            CollectionView(id: id, startProfile: SuuviApp.start == "profile" && path.count == 2, onAdd: { path.append(.capture(id, sample: false)) }, onPiece: { path.append(.viewer($0.title, image: $0.imagePath)) }, onEdit: { path.append(.editPiece(id, pieceId: $0.id)) })
+                            CollectionView(id: id, startProfile: SuuviApp.start == "profile" && path.count == 2, onAdd: { path.append(.capture(id, sample: false)) }, onPiece: { path.append(.viewer($0.title, image: $0.imagePath, faces: $0.faces)) }, onEdit: { path.append(.editPiece(id, pieceId: $0.id)) })
                                 .toolbar(.hidden, for: .navigationBar)
-                        case .viewer(let title, let image):
-                            ViewerView(title: title, image: image, startLow: SuuviApp.start == "viewerlow").toolbar(.hidden, for: .navigationBar)
+                        case .viewer(let title, let image, let faces):
+                            ViewerView(title: title, image: image, faces: faces, startLow: SuuviApp.start == "viewerlow").toolbar(.hidden, for: .navigationBar)
                         case .editPiece(let id, let pieceId):
                             EditView(folderId: id, pieceId: pieceId).toolbar(.hidden, for: .navigationBar)
                         case .edit(let id, let preset, let auto, let image):
-                            EditView(folderId: id, preset: preset, autoCreate: auto, image: image).toolbar(.hidden, for: .navigationBar)
+                            EditView(folderId: id, preset: preset, autoCreate: auto, image: image, onFinish: { finishCreation(id) }).toolbar(.hidden, for: .navigationBar)
                         }
                     }
             }
@@ -73,5 +73,14 @@ struct SuuviApp: App {
             .modifier(DebugSeed())
         }
         .modelContainer(for: [SouvenirCollection.self, Souvenir.self, Asset.self, SavedPiece.self])
+    }
+
+    /// Peca nova salva: tira Edit e Capture da pilha e para na colecao (cria a rota se veio da estante).
+    private func finishCreation(_ id: String) {
+        while let last = path.last {
+            if case .collection = last { return }
+            path.removeLast()
+        }
+        path = [.collection(id)]
     }
 }

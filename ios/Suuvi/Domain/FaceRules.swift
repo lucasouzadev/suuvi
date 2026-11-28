@@ -40,4 +40,15 @@ enum FaceRules {
         l[index] = path
         return l
     }
+
+    /// Acoes do menu de uma face, em ordem: left, replace, remove, right (fixtures/faces.json "actions").
+    static func actions(index: Int, count: Int) -> [String] {
+        guard index >= 0, index < count else { return [] }
+        var a: [String] = []
+        if index > 0 { a.append("left") }
+        a.append("replace")
+        if count > 1 { a.append("remove") }
+        if index < count - 1 { a.append("right") }
+        return a
+    }
 }
