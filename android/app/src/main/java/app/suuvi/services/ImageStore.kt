@@ -54,6 +54,9 @@ object ImageStore {
         return "cutouts/$name"
     }
 
+    /** Apaga os arquivos de todas as faces (e da capa). */
+    fun deleteAll(ctx: Context, faces: List<String>) = faces.forEach { deleteFiles(ctx, it) }
+
     /** Apaga a foto e o recorte de uma peca (mesmo nome-base em photos/ e cutouts/). Nao falha se ja nao existem. */
     fun deleteFiles(ctx: Context, relative: String?) {
         val base = relative?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()

@@ -48,7 +48,7 @@ import kotlin.math.sqrt
 
 /** Visualizador 3D da peca: a malha e projetada e sombreada em Canvas; arrastar gira, pinca da zoom. */
 @Composable
-fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Boolean = false) {
+fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Boolean = false, embedded: Boolean = false) {
     var yaw by remember { mutableDoubleStateOf(-30.0) }
     var pitch by remember { mutableDoubleStateOf(20.0) }
     var scale by remember { mutableDoubleStateOf(1.0) }
@@ -63,11 +63,12 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
     val texture = remember(solid, smooth) { solid?.takeIf { MeshRules.frontCap(it.mesh, rings).isNotEmpty() } }
     val frame = remember(mesh) { ViewerRules.framing(mesh) }
     Column(
-        Modifier.fillMaxSize().background(SuuviColor.bg)
+        if (embedded) Modifier.fillMaxSize()
+        else Modifier.fillMaxSize().background(SuuviColor.bg)
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = SuuviSpace.s5),
     ) {
-        Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+        if (!embedded) Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)
             Box(Modifier.align(Alignment.CenterStart)) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.a11y_back), onBack)
@@ -80,7 +81,7 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
             }
         }
         Canvas(
-            Modifier.weight(1f).fillMaxWidth().padding(top = SuuviSpace.s4)
+            Modifier.weight(1f).fillMaxWidth().padding(top = if (embedded) 0.dp else SuuviSpace.s4)
                 .background(SuuviColor.canvas, RoundedCornerShape(SuuviRadius.md))
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
@@ -162,7 +163,7 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
                 drawPath(path, color, style = Stroke(width = 0.5f))
             }
         }
-        Text(
+        if (!embedded) Text(
             stringResource(R.string.viewer_hint),
             Modifier.fillMaxWidth().padding(vertical = SuuviSpace.s4),
             fontSize = 15.sp, color = SuuviColor.textMuted, textAlign = TextAlign.Center,

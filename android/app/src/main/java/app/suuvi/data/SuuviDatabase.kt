@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [SouvenirCollection::class, Souvenir::class, Asset::class, SavedPiece::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class SuuviDatabase : RoomDatabase() {

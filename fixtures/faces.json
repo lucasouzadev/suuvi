@@ -1,0 +1,239 @@
+{
+ "_about": "Casos compartilhados das faces da peca (ate 4 imagens, relativas a pasta do app). encode: lista -> texto unico separado por '|' (vazio = null); decode: inverso (null/vazio = lista vazia, ignora itens vazios). fromCapture: por foto, o recorte se existir, senao a propria foto (ordem preservada, ate 4). cover: primeira face ou null. add: acrescenta ate 4 (ignora repetida e vazia). remove: tira o indice (fora do intervalo = igual). move: troca a posicao from->to (invalido = igual). replace: troca o item do indice. stage: etapa da Captura (empty, lift, lifting, build, building, ready).",
+ "max": 4,
+ "encode": [
+  {
+   "name": "vazia",
+   "faces": [],
+   "expect": null
+  },
+  {
+   "name": "uma",
+   "faces": [
+    "a.png"
+   ],
+   "expect": "a.png"
+  },
+  {
+   "name": "tres",
+   "faces": [
+    "a.png",
+    "b.png",
+    "c.png"
+   ],
+   "expect": "a.png|b.png|c.png"
+  }
+ ],
+ "decode": [
+  {
+   "name": "nulo",
+   "text": null,
+   "expect": []
+  },
+  {
+   "name": "vazio",
+   "text": "",
+   "expect": []
+  },
+  {
+   "name": "duas",
+   "text": "a.png|b.png",
+   "expect": [
+    "a.png",
+    "b.png"
+   ]
+  },
+  {
+   "name": "ignora vazios",
+   "text": "a.png||b.png|",
+   "expect": [
+    "a.png",
+    "b.png"
+   ]
+  }
+ ],
+ "fromCapture": [
+  {
+   "name": "recorte e foto",
+   "cutouts": [
+    "c1.png",
+    null,
+    "c3.png"
+   ],
+   "photos": [
+    "p1.jpg",
+    "p2.jpg",
+    "p3.jpg"
+   ],
+   "expect": [
+    "c1.png",
+    "p2.jpg",
+    "c3.png"
+   ]
+  },
+  {
+   "name": "sem fotos",
+   "cutouts": [],
+   "photos": [],
+   "expect": []
+  },
+  {
+   "name": "mais de 4 corta",
+   "cutouts": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "photos": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e"
+   ],
+   "expect": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ]
+  }
+ ],
+ "cover": [
+  {
+   "name": "vazia",
+   "faces": [],
+   "expect": null
+  },
+  {
+   "name": "primeira",
+   "faces": [
+    "a",
+    "b"
+   ],
+   "expect": "a"
+  }
+ ],
+ "add": [
+  {
+   "name": "acrescenta",
+   "faces": [
+    "a"
+   ],
+   "path": "b",
+   "expect": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "cheia ignora",
+   "faces": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "path": "e",
+   "expect": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "repetida ignora",
+   "faces": [
+    "a"
+   ],
+   "path": "a",
+   "expect": [
+    "a"
+   ]
+  }
+ ],
+ "remove": [
+  {
+   "name": "meio",
+   "faces": [
+    "a",
+    "b",
+    "c"
+   ],
+   "index": 1,
+   "expect": [
+    "a",
+    "c"
+   ]
+  },
+  {
+   "name": "fora",
+   "faces": [
+    "a"
+   ],
+   "index": 5,
+   "expect": [
+    "a"
+   ]
+  }
+ ],
+ "move": [
+  {
+   "name": "frente",
+   "faces": [
+    "a",
+    "b",
+    "c"
+   ],
+   "from": 2,
+   "to": 0,
+   "expect": [
+    "c",
+    "a",
+    "b"
+   ]
+  },
+  {
+   "name": "invalido",
+   "faces": [
+    "a",
+    "b"
+   ],
+   "from": 0,
+   "to": 9,
+   "expect": [
+    "a",
+    "b"
+   ]
+  }
+ ],
+ "replace": [
+  {
+   "name": "troca",
+   "faces": [
+    "a",
+    "b"
+   ],
+   "index": 1,
+   "path": "x",
+   "expect": [
+    "a",
+    "x"
+   ]
+  },
+  {
+   "name": "fora",
+   "faces": [
+    "a"
+   ],
+   "index": 3,
+   "path": "x",
+   "expect": [
+    "a"
+   ]
+  }
+ ]
+}

@@ -9,7 +9,7 @@ object SuuviDb {
 
     fun get(context: Context): SuuviDatabase = instance ?: synchronized(this) {
         instance ?: Room.databaseBuilder(context.applicationContext, SuuviDatabase::class.java, "suuvi.db")
-            .addMigrations(MIGRATION_3_4)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
             .fallbackToDestructiveMigration(true)
             .build().also { instance = it }
     }
@@ -19,5 +19,12 @@ object SuuviDb {
 private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE saved_pieces ADD COLUMN note TEXT")
+    }
+}
+
+/** 4 -> 5: faces da peca (varias imagens por peca). */
+private val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE saved_pieces ADD COLUMN faces TEXT")
     }
 }

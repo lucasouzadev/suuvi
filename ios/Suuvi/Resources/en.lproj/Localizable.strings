@@ -76,3 +76,15 @@
 "delete.confirm" = "Delete";
 "viewer.lowpoly" = "Low-poly";
 "viewer.smooth" = "Smooth";
+"capture.build" = "Build model";
+"capture.building" = "Building…";
+"capture.ready.title" = "Model ready";
+"capture.ready.body" = "%d faces captured. Check the 3D preview, then continue.";
+"capture.continue" = "Continue";
+"faces.title" = "Faces: %d/%d";
+"faces.face" = "Face %d";
+"faces.left" = "Move left";
+"faces.right" = "Move right";
+"faces.replace" = "Replace";
+"faces.remove" = "Remove";
+"faces.add" = "Add face";

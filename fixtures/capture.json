@@ -1,5 +1,5 @@
 {
- "_about": "Casos compartilhados da Captura/Recorte. alphaBounds: alpha em linhas de texto ('#' = 255, '.' = 0), limiar 16; retorna a caixa [x,y,w,h] dos pixels com alpha >= limiar, ou null se nao ha. paddedCrop: margem p = ceil(max(w,h)*6/100) em inteiros, retangulo limitado a imagem. cta: estado do botao principal.",
+ "_about": "Casos compartilhados da Captura/Recorte. alphaBounds: alpha em linhas de texto ('#' = 255, '.' = 0), limiar 16; retorna a caixa [x,y,w,h] dos pixels com alpha >= limiar, ou null se nao ha. paddedCrop: margem p = ceil(max(w,h)*6/100) em inteiros, retangulo limitado a imagem. cta: estado do botao principal. stage: etapa da tela (empty sem fotos; lifting recortando; building construindo o modelo; lift se falta recortar; build se todas recortadas e modelo nao construido; ready se construido). Mudar as fotos zera 'built'.",
  "maxPhotos": 4,
  "alphaBounds": [
   {
@@ -163,6 +163,64 @@
    "lifted": 2,
    "lifting": false,
    "expect": "create"
+  }
+ ],
+ "stage": [
+  {
+   "photos": 0,
+   "lifted": 0,
+   "lifting": false,
+   "built": false,
+   "building": false,
+   "expect": "empty"
+  },
+  {
+   "photos": 2,
+   "lifted": 0,
+   "lifting": false,
+   "built": false,
+   "building": false,
+   "expect": "lift"
+  },
+  {
+   "photos": 2,
+   "lifted": 1,
+   "lifting": true,
+   "built": false,
+   "building": false,
+   "expect": "lifting"
+  },
+  {
+   "photos": 2,
+   "lifted": 2,
+   "lifting": false,
+   "built": false,
+   "building": false,
+   "expect": "build"
+  },
+  {
+   "photos": 2,
+   "lifted": 2,
+   "lifting": false,
+   "built": false,
+   "building": true,
+   "expect": "building"
+  },
+  {
+   "photos": 2,
+   "lifted": 2,
+   "lifting": false,
+   "built": true,
+   "building": false,
+   "expect": "ready"
+  },
+  {
+   "photos": 3,
+   "lifted": 2,
+   "lifting": false,
+   "built": true,
+   "building": false,
+   "expect": "lift"
   }
  ]
 }

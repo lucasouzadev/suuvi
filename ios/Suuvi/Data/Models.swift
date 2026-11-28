@@ -87,9 +87,11 @@ final class SavedPiece {
     var emoji: String
     /// Imagem da peca (recorte ou foto), relativa a pasta do app; nil = so emoji.
     var imagePath: String?
+    /// Faces da peca (ate 4, "a|b|c" via FaceRules); a primeira e a capa (= imagePath). nil = peca antiga, so imagePath.
+    var faces: String?
     var createdAt: Date
 
-    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil) {
+    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil) {
         self.id = UUID()
         self.folderId = folderId
         self.number = number
@@ -99,6 +101,7 @@ final class SavedPiece {
         self.note = note
         self.emoji = emoji
         self.imagePath = imagePath
+        self.faces = faces
         self.createdAt = Date()
     }
 }

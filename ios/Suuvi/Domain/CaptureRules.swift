@@ -2,6 +2,9 @@ import Foundation
 
 enum CtaState: String { case disabled, lift, lifting, create }
 
+/// Etapas da Captura: sem fotos, recortar, recortando, construir o modelo, construindo, pronto.
+enum CaptureStage: String { case empty, lift, lifting, build, building, ready }
+
 struct PixelRect: Equatable { let x: Int, y: Int, w: Int, h: Int }
 
 /// Regras da Captura/Recorte. Mesmas regras no Android (CaptureRules.kt); fixtures/capture.json valida as duas.
@@ -16,6 +19,15 @@ enum CaptureRules {
         if photos == 0 { return .disabled }
         if lifting { return .lifting }
         return lifted == photos ? .create : .lift
+    }
+
+    /// Etapa da tela. Mudar as fotos zera `built` (quem chama).
+    static func stage(photos: Int, lifted: Int, lifting: Bool, built: Bool, building: Bool) -> CaptureStage {
+        if photos == 0 { return .empty }
+        if lifting { return .lifting }
+        if building { return .building }
+        if lifted < photos { return .lift }
+        return built ? .ready : .build
     }
 
     /// Caixa dos pixels com alpha >= limiar (alpha em ordem de linhas), ou nil se nao ha nenhum.

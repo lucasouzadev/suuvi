@@ -80,4 +80,15 @@
     <string name="delete_cancel">Cancelar</string>
     <string name="viewer_lowpoly">Facetado</string>
     <string name="viewer_smooth">Suave</string>
+    <string name="capture_build">Construir modelo</string>
+    <string name="capture_building">Construindo…</string>
+    <string name="capture_ready_title">Modelo pronto</string>
+    <string name="capture_ready_body">%1$d faces capturadas. Confira o 3D e continue.</string>
+    <string name="capture_continue">Continuar</string>
+    <string name="faces_title">Faces: %1$d/%2$d</string>
+    <string name="faces_face">Face %1$d</string>
+    <string name="faces_left">Mover para a esquerda</string>
+    <string name="faces_right">Mover para a direita</string>
+    <string name="faces_replace">Trocar</string>
+    <string name="faces_remove">Remover</string>
 </resources>
