@@ -6,7 +6,7 @@ enum FaceRules {
     static let max = 4
     private static let sep: Character = "|"
 
-    static func encode(_ faces: [String]) -> String? { faces.isEmpty ? nil : faces.map(String.init).joined(separator: String(sep)) }
+    static func encode(_ faces: [String]) -> String? { faces.isEmpty ? nil : faces.joined(separator: String(sep)) }
 
     static func decode(_ text: String?) -> [String] {
         (text ?? "").split(separator: sep, omittingEmptySubsequences: true).map(String.init)
