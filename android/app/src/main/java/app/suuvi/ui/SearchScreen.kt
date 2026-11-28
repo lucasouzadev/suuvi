@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import app.suuvi.R
 import app.suuvi.design.SuuviColor
 import app.suuvi.design.SuuviSpace
-import app.suuvi.domain.SampleData
 import app.suuvi.domain.SearchItem
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -49,8 +48,8 @@ fun SearchScreen(onClose: () -> Unit = {}) {
     var selected by rememberSaveable { mutableStateOf(setOf<String>()) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val saved by remember { app.suuvi.data.SuuviDb.get(context).dao().allSavedPieces() }.collectAsState(initial = emptyList())
-    // Pecas salvas (mais novas primeiro) e depois os exemplos.
-    val items = saved.map { SearchItem(it.id, it.title, it.emoji, it.place, it.number, listOfNotNull(it.tag)) } + SampleData.searchItems
+    // Pecas salvas (mais novas primeiro).
+    val items = saved.map { SearchItem(it.id, it.title, it.emoji, it.place, it.number, listOfNotNull(it.tag)) }
     val tags = SearchRules.allTags(items)
     val results = SearchRules.filter(items, query, selected)
 

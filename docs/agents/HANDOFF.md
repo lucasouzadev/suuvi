@@ -13,7 +13,8 @@ Owner tested build 3 (iPhone, TestFlight). 7 items, G1 "yes" 2026-11-28: order q
 
 ## State
 - Done locally (unverified by CI/device): R1.2 + R1.6 (51ce42c, iOS; R1.6 cause = Buttons in List row without .buttonStyle(.plain), hypothesis), R1.7 iOS (NavigationStack + .searchable, SampleData ref removed), R1.1 iOS+Android (long-press drag reorder using FaceRules.move; Android cannot be compiled here, no gradlew).
-- Open: R1.4 (cause not located; needs owner screenshot/clarification), R1.7 Android, R1.3+R1.5 (spec, option B).
+- R1.7 Android: SampleData mock removed (screen already full-screen Compose; no SDK here, compile via CI only).
+- Open: R1.4 (cause not located: HeroStack uses Thumbs (low-res?) scaledToFit in 176x224 above FacesStrip; needs owner clarification), R1.3+R1.5 (spec, option B).
 - ci.yml runs only on PR / push main: validating needs a PR (owner decision).
 - NOT PROVEN: all of the above (no iOS/Android build run this round).
 - Privacy: owner screenshots show a real home/face; never copy into repo/PR.
