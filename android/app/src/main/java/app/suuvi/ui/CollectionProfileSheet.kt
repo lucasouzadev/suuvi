@@ -89,11 +89,15 @@ fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
                 Text(detail.folder.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = SuuviColor.text)
                 Text("#${detail.folder.number}", fontSize = 15.sp, color = SuuviColor.textMuted)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_map_pin), null, Modifier.size(14.dp), tint = SuuviColor.textMuted)
-                    Text(" @${detail.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
-                    Spacer(Modifier.width(SuuviSpace.s4))
-                    Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(14.dp), tint = SuuviColor.textMuted)
-                    Text(" $date", fontSize = 13.sp, color = SuuviColor.textMuted)
+                    if (detail.folder.place.isNotEmpty()) {
+                        Icon(painterResource(R.drawable.ic_map_pin), null, Modifier.size(14.dp), tint = SuuviColor.textMuted)
+                        Text(" @${detail.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
+                        Spacer(Modifier.width(SuuviSpace.s4))
+                    }
+                    if (detail.folder.lastUsedEpochDay > 0) {
+                        Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(14.dp), tint = SuuviColor.textMuted)
+                        Text(" $date", fontSize = 13.sp, color = SuuviColor.textMuted)
+                    }
                 }
             }
             val labels = listOf(stringResource(R.string.profile_pieces), stringResource(R.string.profile_details))

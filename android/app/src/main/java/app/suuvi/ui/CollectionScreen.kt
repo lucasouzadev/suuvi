@@ -109,7 +109,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
                 Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text("@${d.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
+            if (d.folder.place.isNotEmpty()) Text("@${d.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
             Text(" #${d.folder.number} ", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.textMuted)
             StatusMark(d.status)
         }

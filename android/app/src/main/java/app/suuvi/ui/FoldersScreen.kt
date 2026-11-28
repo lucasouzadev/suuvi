@@ -52,6 +52,6 @@ fun FoldersScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
         ) {
             items(rows, key = { it.id }) { FolderCard(it, Modifier.clickable { onOpen(it.id) }) }
         }
-        FooterBar(version = "0.1.0", showChevron = false)
+        FooterBar()
     }
 }

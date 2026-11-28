@@ -33,4 +33,14 @@ class SearchFixtureTest {
     fun allTags() {
         assertEquals(strings(root.getJSONArray("allTags")), SearchRules.allTags(items))
     }
+
+    @Test
+    fun chipRows() {
+        val cases = root.getJSONArray("chipRows")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val exp = c.getJSONArray("expect").let { a -> List(a.length()) { strings(a.getJSONArray(it)) } }
+            assertEquals(c.getString("name"), exp, SearchRules.chipRows(strings(c.getJSONArray("labels"))))
+        }
+    }
 }

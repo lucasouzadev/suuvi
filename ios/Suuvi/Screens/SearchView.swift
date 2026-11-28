@@ -15,17 +15,21 @@ struct SearchView: View {
     private let heights: [CGFloat] = [160, 128, 144, 120]
     private var tags: [String] { SearchRules.allTags(items) }
     private var results: [SearchItem] { SearchRules.filter(items, query: query, selected: selected) }
-    private let tagColumns = Array(repeating: GridItem(.flexible(), spacing: SuuviSpace.s2), count: 3)
 
     var body: some View {
         // Folha nativa: NavigationStack + .searchable (barra de busca do sistema) + titulo e fechar na barra.
         NavigationStack {
             ScrollView {
                 VStack(spacing: SuuviSpace.s4) {
-                    LazyVGrid(columns: tagColumns, spacing: SuuviSpace.s2) {
-                        ForEach(tags, id: \.self) { tag in
-                            TagChip(title: tag, selected: selected.contains(tag)) {
-                                if selected.contains(tag) { selected.remove(tag) } else { selected.insert(tag) }
+                    VStack(spacing: SuuviSpace.s2) {
+                        ForEach(Array(SearchRules.chipRows(tags).enumerated()), id: \.offset) { _, row in
+                            HStack(spacing: SuuviSpace.s2) {
+                                ForEach(row, id: \.self) { tag in
+                                    TagChip(title: tag, selected: selected.contains(tag)) {
+                                        if selected.contains(tag) { selected.remove(tag) } else { selected.insert(tag) }
+                                    }
+                                    .layoutPriority(Double(tag.count))
+                                }
                             }
                         }
                     }
@@ -49,7 +53,7 @@ struct SearchView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("search.field"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { CloseButton { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { CloseButton(flat: true) { dismiss() } }
             }
         }
         .presentationDragIndicator(.visible)

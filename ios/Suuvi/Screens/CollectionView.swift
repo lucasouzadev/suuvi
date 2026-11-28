@@ -48,7 +48,9 @@ struct CollectionView: View {
                     .foregroundStyle(SuuviColor.text)
                     .lineLimit(1)
                 Spacer()
-                Text("@\(d.folder.place)").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                if !d.folder.place.isEmpty {
+                    Text("@\(d.folder.place)").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                }
                 Text("#\(d.folder.number)").font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)
                 StatusMark(status: d.status)
             }

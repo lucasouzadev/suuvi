@@ -26,6 +26,27 @@ object SearchRules {
     /** Tags unicas em ordem alfabetica (minusculo). */
     fun allTags(items: List<SearchItem>): List<String> =
         items.flatMap { it.tags }.distinct().sortedBy { it.lowercase() }
+
+    const val CHIP_ROW_CAPACITY = 30
+    const val CHIP_ROW_MAX = 3
+
+    /** Empacota rotulos em linhas: custo = tamanho + 4, capacidade 30, no maximo 3 por linha. */
+    fun chipRows(labels: List<String>): List<List<String>> {
+        val rows = mutableListOf<MutableList<String>>()
+        var used = 0
+        for (label in labels) {
+            val cost = label.length + 4
+            val last = rows.lastOrNull()
+            if (last != null && last.size < CHIP_ROW_MAX && used + cost <= CHIP_ROW_CAPACITY) {
+                last.add(label)
+                used += cost
+            } else {
+                rows.add(mutableListOf(label))
+                used = cost
+            }
+        }
+        return rows
+    }
 }
 
 val SampleData.searchItems: List<SearchItem>

@@ -1,32 +1,21 @@
-# HANDOFF — 2026-11-28 — UI/UX round 3 (planning; no edits yet)
+# HANDOFF — 2026-11-28 — UI/UX round 3 (build in progress)
 
-## Goal / approval
-R2 + 4-face solid: approved, built, MERGED (PR #4 → main f8bcc54, owner merged).
-Owner order 2026-11-28: TestFlight build only (no Play Console). Release run 46175291240 (ios) = success.
-Round 3 (owner device QA, 6 groups): NOT approved yet. Needs triage + plan + owner "yes" before any edit.
+## Approval (recorded 2026-11-28, AskUserQuestion)
+- 6-slice plan: approved. Extras (1969 date, empty "@", empty-state, thumbnail, "de <folder>" title): approved.
+- Map: text + "use current location" (no online search/key). Grid/list persisted per device. 1 folder per collection.
+- Liquid Glass via `#available(iOS 26)` + material fallback. Build/TestFlight only on explicit owner order. No PR/merge unless ordered.
 
-## State
-- Implementation: R2.1–R2.8 + solid slices 1–3 in main. CI run 46173260346 success.
-- Production/TestFlight: build from 2055fdf uploaded (release run success). QA on device: owner testing.
-- Branch `claude/affectionate-ramanujan-mt2ud6` == merged PR head; start round 3 from origin/main.
-
-## Round 3 list (owner, 2026-11-28)
-1 Collection screen: icons on Editar/Apagar; "i" -> pencil or "…"; "Adicionar peça" tinted + iOS Liquid Glass.
-2 Collection sheet: editable title; editable "@" place (native map) and date (picker); Peças rows navigable.
-3 Shelf: remove version label on all screens; Inbox -> "…" menu (Grid/List, list default); iOS "Criar" tinted Liquid Glass.
-4 Pastas: create and manage folders.
-5 Search: flat X button (iOS Liquid); chips must fit long text.
-6 Haptics: map and apply to all interactive controls (central helper per platform).
-Extras SEEN, unapproved: date 31/12/1969 on sheet; empty "@"; shelf empty-state with pieces present;
-coin icons instead of piece thumbnails; "de Minha coleção" title string.
-Baton prompt for the next session: scratchpad `baton-ui-round3.md` (not committed).
+## State (branch claude/suuvi-ui-ux-round-3-78cvui, base 141ae4b)
+- Slice 1 (search + footer + extras): done, committed. Compile/tests only provable in CI.
+  - chipRows fixture + rule + tests (iOS/Android); chips wrap; flat X; version label/chevron removed from FooterBar.
+  - Hide empty "@" and epoch-0 date; Shelf helper only when no saved pieces.
+  - NOT done: "de Minha coleção" title wording and coin->thumbnail rows (need real folders, slice 5).
+- Slices 2-6 pending: haptics; Collection screen icons/tint/glass; Shelf "…" menu grid/list; folders + sheet editing; place text + current location.
 
 ## Next step
-Owner answers plan/option questions; then triage order (quick wins batch first), tests/fixtures first, iOS+Android parity.
+Check CI of slice 1, then slice 2 (Haptics.swift/Haptics.kt + mapping table), fixtures first for slices 4-5.
 
 ## Risks
-- Compile/tests only provable in CI (no SDK here).
-- Liquid Glass needs iOS 26 API: fallback required below it.
-- Map picker must keep nothing leaving the device (no API key/backend).
-- R2.1 cause INFERRED; side/back skins and curved-wall projection need device check.
-- Stale scheduled task trig_01MC4yT3PMLSX1hhxXRf25ip: owner may cancel.
+- No local SDK: CI is the only compile proof (TagChip.kt/FooterBar.kt imports unverified).
+- Folders need SwiftData SavedFolder + Room migration (CI-only proof).
+- Liquid Glass needs iOS 26 API; fallback required below.

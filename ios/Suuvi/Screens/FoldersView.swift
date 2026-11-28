@@ -20,7 +20,7 @@ struct FoldersView: View {
                     }
                 }
             }
-            FooterBar(version: "0.1.0", showChevron: false)
+            FooterBar()
         }
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)

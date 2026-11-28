@@ -53,8 +53,12 @@ struct CollectionProfileView: View {
                 .font(.subheadline)
                 .foregroundStyle(SuuviColor.textMuted)
             HStack(spacing: SuuviSpace.s4) {
-                HStack(spacing: SuuviSpace.s1) { SuuviIcon(name: "ic_map_pin", size: 14); Text("@\(detail.folder.place)") }
-                HStack(spacing: SuuviSpace.s1) { SuuviIcon(name: "ic_calendar", size: 14); Text(dateText) }
+                if !detail.folder.place.isEmpty {
+                    HStack(spacing: SuuviSpace.s1) { SuuviIcon(name: "ic_map_pin", size: 14); Text("@\(detail.folder.place)") }
+                }
+                if detail.folder.lastUsedEpochDay > 0 {
+                    HStack(spacing: SuuviSpace.s1) { SuuviIcon(name: "ic_calendar", size: 14); Text(dateText) }
+                }
             }
             .font(.footnote)
             .foregroundStyle(SuuviColor.textMuted)

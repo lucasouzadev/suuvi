@@ -10,8 +10,11 @@ struct TagChip: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, SuuviSpace.s3)
+                .padding(.vertical, SuuviSpace.s2)
                 .foregroundStyle(selected ? SuuviColor.onAccent : SuuviColor.text)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(Capsule().fill(selected ? SuuviColor.accent : SuuviColor.bg))

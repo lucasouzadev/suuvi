@@ -42,6 +42,7 @@ struct ShelfView: View {
                         Button { onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
                     }
                 }
+                if saved.isEmpty {
                 VStack(spacing: SuuviSpace.s2) {
                     Text("shelf.helper.title")
                         .font(.system(size: 20, weight: .semibold))
@@ -52,8 +53,9 @@ struct ShelfView: View {
                 }
                 .multilineTextAlignment(.center)
                 .padding(.top, SuuviSpace.s8)
+                }
             }
-            FooterBar(version: "0.1.0", onCreate: onCreate)
+            FooterBar(onCreate: onCreate)
         }
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)

@@ -27,6 +27,26 @@ enum SearchRules {
     static func allTags(_ items: [SearchItem]) -> [String] {
         Array(Set(items.flatMap(\.tags))).sorted { $0.lowercased() < $1.lowercased() }
     }
+
+    static let chipRowCapacity = 30
+    static let chipRowMax = 3
+
+    /// Empacota rotulos em linhas: custo = tamanho + 4, capacidade 30, no maximo 3 por linha.
+    static func chipRows(_ labels: [String]) -> [[String]] {
+        var rows: [[String]] = []
+        var used = 0
+        for label in labels {
+            let cost = label.count + 4
+            if let last = rows.last, last.count < chipRowMax, used + cost <= chipRowCapacity {
+                rows[rows.count - 1].append(label)
+                used += cost
+            } else {
+                rows.append([label])
+                used = cost
+            }
+        }
+        return rows
+    }
 }
 
 extension SampleData {

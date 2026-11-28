@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// Rodape: versao, botao Create central e icone de acao.
+/// Rodape: botao Create central e icone de acao.
 struct FooterBar: View {
-    let version: String
-    var showChevron = true
     var onCreate: () -> Void = {}
     var onTray: () -> Void = {}
 
@@ -18,11 +16,6 @@ struct FooterBar: View {
                     .overlay(Capsule().stroke(SuuviColor.border, lineWidth: 1))
             }
             HStack {
-                HStack(spacing: SuuviSpace.s1) {
-                    if showChevron { SuuviIcon(name: "ic_chevron_right", size: 16) }
-                    Text(version).font(.system(size: 15))
-                }
-                .foregroundStyle(SuuviColor.textMuted)
                 Spacer()
                 IconButton(icon: "ic_inbox", label: "a11y.inbox", action: onTray)
             }

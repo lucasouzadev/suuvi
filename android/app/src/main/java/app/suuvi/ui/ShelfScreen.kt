@@ -79,7 +79,7 @@ fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (
         )
         LazyColumn(Modifier.weight(1f), state = listState) {
             items(rows, key = { it.id }) { row -> ShelfRow(row, onClick = { SampleData.folderId(row.name)?.let(onOpen) }) }
-            item {
+            if (saved.isEmpty()) item {
                 Column(
                     Modifier.fillMaxWidth().padding(top = SuuviSpace.s8),
                     verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2),
@@ -97,6 +97,6 @@ fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (
                 }
             }
         }
-        FooterBar(version = "0.1.0", onCreate = onCreate)
+        FooterBar(onCreate = onCreate)
     }
 }

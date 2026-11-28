@@ -62,7 +62,7 @@ fun SearchScreen(onClose: () -> Unit = {}) {
         Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.search_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                CloseButton(onClose)
+                CloseButton(onClose, flat = true)
             }
         }
         SearchField(query, { query = it })
@@ -71,16 +71,15 @@ fun SearchScreen(onClose: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(SuuviSpace.s4),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
-            tags.chunked(3).forEach { row ->
+            SearchRules.chipRows(tags).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
                     row.forEach { tag ->
                         TagChip(
                             tag, tag in selected,
                             { selected = if (tag in selected) selected - tag else selected + tag },
-                            Modifier.weight(1f),
+                            Modifier.weight(tag.length.toFloat().coerceAtLeast(1f)),
                         )
                     }
-                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
             }
