@@ -23,6 +23,7 @@ struct SegmentedPill: View {
                                 .stroke(selected ? SuuviColor.border : Color.clear, lineWidth: 1)
                         )
                 }
+                .buttonStyle(.plain)   // dentro de List/Form o toque ativaria a linha inteira
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
