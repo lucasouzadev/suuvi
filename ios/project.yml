@@ -16,6 +16,9 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: suuvi
         INFOPLIST_KEY_NSCameraUsageDescription: Take a photo of an object to turn it into a souvenir.
         SWIFT_VERSION: "5.10"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "2"
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
   SuuviTests:
     type: bundle.unit-test
     platform: iOS
