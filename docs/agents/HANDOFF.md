@@ -1,38 +1,24 @@
-# HANDOFF — 2026-11-28 — first tester builds (release workflow)
+# HANDOFF — 2026-11-28 — build 3D model step + faces (tester feedback)
 
 ## Goal
-Owner order (this execution only): signed Android release APK + iOS build uploaded to TestFlight. No Play Console / App Store publishing.
+Owner feedback after testing build 2: no 3D build step after capture, no success screen, faces not visible/editable.
+Owner approved G1 ("yes", 2026-11-28): full flow (≤4 faces stored; Construindo modelo → Modelo pronto with 3D preview; faces visible + editable in Edit: replace/remove/reorder; fixture + DB migration; iOS+Android parity, fixtures first) + extras (raw keys tier.coin / a11y.status.ready on iOS Details, "teste" vs "Teste" capitalization, saved screen title).
 
-## State (verified, with evidence)
-- Release run 46147269665 (branch claude/affectionate-ramanujan-mt2ud6, head d7d22a2) conclusion: success.
-  - android (apk release assinado): success (unit tests, assembleRelease, signature + SHA-256 step, artifact upload).
-  - ios (archive + TestFlight): success (archive, export + upload to TestFlight, artifact upload).
-- Previous iOS blockers resolved in order: CFBundleIconName (7a7fbf6), all four orientations on general key (a882182), AppIcon PNG set (d7d22a2).
-- Build number 2, version 0.1.0. App never had a build before, so no collision.
-- ASC: app record id 6840325135, bundle app.suuvi.Suuvi.
-- NOT PROVEN: ASC build processing state (not queried via API), APK SHA-256 value and apksigner output not re-read from artifact by me.
+## State
+- Commit 871b22a pushed on claude/affectionate-ramanujan-mt2ud6 (not merged, no PR).
+- Done both platforms: FaceRules (+fixtures/faces.json), CaptureStage (fixtures/capture.json), faces column (Room v5 MIGRATION_4_5 / SwiftData optional), FacesStrip, CaptureView/Screen stages, Viewer `embedded`, EditView/EditScreen faces editing, saved title, capitalization write-back, pt-BR/en strings, CI routes `capturebuilt`.
+- NOT PROVEN: nothing compiled locally (no Xcode/Android SDK). CI result pending (ci-watcher running in background). Android raw-key issue not located (iOS cause fixed).
 
-## Decisions (and why)
-- Build via CI: `.github/workflows/release.yml`, `workflow_dispatch` only. Container has no Xcode/Android SDK.
-- Signing only via env/GitHub Secrets. Keystore, .p8, keystore.properties gitignored, never committed.
-- Dispatched on feature branch (not main) for the icon fix; main still at 74c6719 + no new merge.
+## Leftovers (owner-approved to defer)
+- Empty Tag/Nota check marks; sample data in tester build; placeholder app icon (#F2B45A).
+- iOS SDK warning (iOS 27 SDK from Apr 2027). ASC build 2 processing never queried.
+- Merge of feature branch to main: needs owner approval. New tester build/release only on explicit owner order.
 
-## Files touched
-- android/app/build.gradle.kts (signing from env/keystore.properties, versionCode 2; ba75a6d import fix)
-- ios/project.yml (MARKETING_VERSION 0.1.0, CURRENT_PROJECT_VERSION 2, ITSAppUsesNonExemptEncryption NO, CFBundleIconName, orientations)
-- ios/Suuvi/Assets.xcassets/AppIcon.appiconset (Contents.json + 18 PNGs, placeholder icon in accent color #F2B45A; replace with real artwork before store release)
-- .github/workflows/release.yml (on main via PR #1), .gitignore (secret patterns)
+## Next step
+1. Read ci-watcher verdict; self-heal compile errors (fixer-lite, max 2 per cause).
+2. Review ci screenshots ios/android-capturebuilt.png.
+3. Owner: approve merge; order new tester build if wanted.
 
-## Next step (exact, first action)
-1. Owner: confirm TestFlight build 2 appears in App Store Connect (processing may take minutes). Optional: query ASC API for processing state.
-2. Merge `claude/affectionate-ramanujan-mt2ud6` into main only with owner approval (main still lacks fixes 7a7fbf6..d7d22a2).
-3. Replace placeholder app icon with real artwork before any wider tester build.
-
-## Risks / blocked / owner decisions needed
-- Placeholder app icon (generated, not designed) — must be replaced before wider distribution.
-- iOS SDK warning: built with iOS 26.5 SDK; iOS 27 SDK needed from April 2027.
-- NOT PROVEN: TestFlight processing/open, APK install, camera and cutout on device.
-
-## Physical test list
-- AUTOMATED: release run 46147269665 (green). ASC processing check (pending).
-- PHYSICAL: install signed APK on real Android (camera, cutout, Viewer). Install TestFlight build on iPhone (smooth/low-poly, relaunch). Roadmap 1–4 pending (long-press Edit/Delete, number not reused, Shelf daily card with note).
+## Test list
+- AUTOMATED: unit/fixture tests (faces, capture stage) iOS+Android in CI; capturebuilt + editpiece screenshots.
+- PHYSICAL: capture 1–4 photos → Criar modelo → Construindo → Modelo pronto + 3D → Continuar → saved screen title; Edit: replace/remove/reorder/add face, save, reopen; Lisboa Details tab no raw keys; "teste" → "Teste" consistent; upgrade install keeps old pieces (migration).
