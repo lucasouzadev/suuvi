@@ -19,5 +19,8 @@ Owner tested build 3 (iPhone, TestFlight). 7 items, G1 "yes" 2026-11-28: order q
 - NOT PROVEN: all of the above (no iOS/Android build run this round).
 - Privacy: owner screenshots show a real home/face; never copy into repo/PR.
 
+- R1.4 done as hypothesis: hero card 176x224 -> 128x160 (iOS+Android), approved symptom "foto grande no topo".
+- PR #3 open (head 05572d1), ci-watcher running; verdict pending.
+
 ## Next step
-Owner decision on PR for CI; then R1.7 Android, R1.4, spec R1.3/R1.5.
+Read CI verdict (heal red on branch), then spec R1.3/R1.5 option B. Canary not configured: ask owner.
