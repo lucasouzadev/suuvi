@@ -22,12 +22,21 @@ object FolderRules {
     fun lastUsed(base: Long, pieceDays: List<Long>): Long = maxOf(base, pieceDays.maxOrNull() ?: base)
 }
 
-/** Pastas de exemplo com o ultimo uso atualizado pelas pecas salvas no banco. */
-fun SampleData.foldersUsedBy(saved: List<app.suuvi.data.SavedPiece>): List<FolderItem> =
+/** Pastas de exemplo sobrepostas pelo que o usuario salvou (nome, lugar, dia base); ultimo uso = maior entre o dia base e as pecas. */
+fun SampleData.foldersUsedBy(saved: List<app.suuvi.data.SavedPiece>, stored: List<app.suuvi.data.SavedFolder> = emptyList()): List<FolderItem> =
     folders.map { f ->
+        val s = stored.firstOrNull { it.id == f.id }
         val days = saved.filter { it.folderId == f.id }.map { ShelfRules.epochDay(it.createdAt) }
-        f.copy(lastUsedEpochDay = FolderRules.lastUsed(f.lastUsedEpochDay, days))
+        f.copy(
+            name = s?.name ?: f.name,
+            place = s?.place ?: f.place,
+            lastUsedEpochDay = FolderRules.lastUsed(s?.baseEpochDay ?: f.lastUsedEpochDay, days),
+        )
     }
+
+/** Linhas da Shelf a partir das pastas (mesmo id usado para abrir a colecao). */
+fun SampleData.shelfItems(items: List<FolderItem>): List<ShelfItem> =
+    items.map { ShelfItem(it.id, it.name, it.emoji, it.place, PieceTier.COIN, it.number, SouvenirStatus.DRAFT) }
 
 /** Id da pasta pelo nome (a Shelf de exemplo resume as mesmas colecoes). */
 fun SampleData.folderId(name: String): String? = folders.firstOrNull { it.name == name }?.id

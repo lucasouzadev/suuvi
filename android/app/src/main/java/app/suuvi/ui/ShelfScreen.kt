@@ -35,6 +35,7 @@ import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.FolderRules
 import app.suuvi.domain.SampleData
 import app.suuvi.domain.foldersUsedBy
+import app.suuvi.domain.shelfItems
 import androidx.compose.runtime.collectAsState
 import app.suuvi.domain.folderId
 import app.suuvi.domain.ShelfRules
@@ -51,9 +52,10 @@ fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (
     val context = androidx.compose.ui.platform.LocalContext.current
     var mode by remember { mutableStateOf(Prefs.shelfMode(context)) }
     val saved by remember { app.suuvi.data.SuuviDb.get(context).dao().allSavedPieces() }.collectAsState(initial = emptyList())
+    val storedFolders by remember { app.suuvi.data.SuuviDb.get(context).dao().savedFolders() }.collectAsState(initial = emptyList())
     // Colecao: da mais usada para a menos usada (peca nova sobe a pasta). Recebidas: ordem original.
     val rows = if (segment == 0) {
-        FolderRules.ordered(SampleData.foldersUsedBy(saved)).mapNotNull { f -> SampleData.collection.firstOrNull { it.name == f.name } }
+        SampleData.shelfItems(FolderRules.ordered(SampleData.foldersUsedBy(saved, storedFolders)))
     } else SampleData.received
     // A lista mantem a posicao da primeira linha pela chave; ao reordenar, volta ao topo para nao esconder a linha que subiu.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()

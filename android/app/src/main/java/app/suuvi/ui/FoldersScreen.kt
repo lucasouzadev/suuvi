@@ -35,7 +35,8 @@ fun FoldersScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
     val haptics = app.suuvi.design.rememberHaptics()
     val context = androidx.compose.ui.platform.LocalContext.current
     val saved by remember { app.suuvi.data.SuuviDb.get(context).dao().allSavedPieces() }.collectAsState(initial = emptyList())
-    val rows = FolderRules.ordered(SampleData.foldersUsedBy(saved))
+    val stored by remember { app.suuvi.data.SuuviDb.get(context).dao().savedFolders() }.collectAsState(initial = emptyList())
+    val rows = FolderRules.ordered(SampleData.foldersUsedBy(saved, stored))
     Column(
         Modifier
             .fillMaxSize()
