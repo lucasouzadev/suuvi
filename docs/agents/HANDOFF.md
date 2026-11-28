@@ -1,39 +1,33 @@
-# HANDOFF — 2026-11-28 — UI/UX round 3 (build in progress)
+# HANDOFF — 2026-11-28 — UI/UX round 3, slice 5 (folder editor persistence)
 
-## Approval (recorded 2026-11-28, AskUserQuestion)
-- 6-slice plan: approved. Extras (1969 date, empty "@", empty-state, thumbnail, "de <folder>" title): approved.
-- Map: text + "use current location" (no online search/key). Grid/list persisted per device. 1 folder per collection.
-- Liquid Glass via `#available(iOS 26)` + solid fallback. Build/TestFlight only on explicit owner order. Never merge PR #6 (CI trigger only).
-- Slice 5 approved ("Sim, seguir"). RED tests push approved ("Sim, commit + push RED"). Robolectric approved.
-- Skill repo sync `lucasouzadev/agent-kit-skill`: CANCELLED by owner ("Esqueça isso. Siga com a fatia 5"). Nothing pushed there.
+## Goal
+6 fatias de UI/UX round 3 — approved 2026-11-28 by owner: plano de 6 fatias, extras (data 1969, "@" vazio, empty-state, thumbnail, título "de <pasta>"), mapa texto + localização atual (sem busca online/chave), grid/lista persistidos, Liquid Glass com fallback. Fatia 5 aprovada ("Sim, seguir"). Build/TestFlight só por ordem explícita. Nunca mergear PR #6.
 
-## State (branch claude/suuvi-ui-ux-round-3-78cvui, base 141ae4b)
-- Slices 1–4: done, CI green (slice 4 run 46196992823 on 2cfe5cf: SUCCESS).
-- Slice 5 RED: commit 0811b98 (Room + Robolectric test `SavedFolderDaoTest`, SwiftData `SavedFolderTests`). Expected RED. CI watcher running on 0811b98 (verdict pending).
-- Slice 5 GREEN work in progress, uncommitted (11 files): Room entity/DAO/DB v6 + MIGRATION_5_6; SwiftData `SavedFolder`; `CollectionView` overlay by id; `CollectionProfileView` editor (name, @place, date); en/pt-BR `folder.*` strings.
-- Known gaps: `SuuviApp` onOpen still name-based; ShelfView maps by name; FoldersView not yet overlaid; Android editor/thumbnail/lastUsed not done; `fixtures/folders.json` not done.
+## State (verified, with evidence)
+- Implementation: partial — fatia 5 Android (editor + Room v6 persistence) feita; iOS overlay e FoldersScreen pendentes — branch `claude/suuvi-ui-ux-round-3-78cvui`, SHA `0c38441`
+- Merge: PR #6 open (não mergear) — none for this round
+- Production: not confirmed (sem build de loja, não autorizado)
+- QA: automated — CI run 46201871961 (sha 0c38441): tokens+fixtures SUCCESS, android (testes + apk) SUCCESS, ios (simulador) SUCCESS, android (emulador) SUCCESS · physical pending: editor sheet visual, date picker, haptic, rename propagando para estante/pastas, título "de <nome>", thumbnail, lápis abre editor
 
-## Pending (in order)
-1. Read CI verdict for 0811b98 (ci-watcher). Report `CI: <state> <url>`.
-2. iOS: `SampleData.folders(usedBy:stored:)` overlay; `ShelfItem.folderId`; ShelfView + FoldersView `@Query SavedFolder`; SuuviApp onOpen by id; lastUsed via `FolderRules.lastUsed`.
-3. Android: CollectionScreen uses `dao.savedFolders()`; replace CollectionProfileSheet with editor; strings in values + values-pt-rBR; Peças rows navigable; FoldersScreen thumbnail + lastUsed.
-4. `fixtures/folders.json`: hand edit only, only if strictly needed (no json.dump).
-5. Verify, commit, push GREEN, watch CI.
-6. Slice 6: "@" text + "usar localização atual" -> text + lat/lon. No online search, no key.
+## Decisions (and why)
+- Robolectric fixado em SDK 34 (`@Config(sdk = [34])`): default targetSdk 36 não tem android-all resolvível no runner de CI. Causa do FAIL em ca9f749.
+- Data base = epoch day UTC; DatePicker millis → `Math.floorDiv(it, DAY_MILLIS)`.
+- Upsert de SavedFolder por id (Android `CollectionProfileSheet`).
 
-## Test list (slice 5)
-AUTOMATED (CI only, no local SDK):
-- Robolectric `SavedFolderDaoTest.editPersistsNamePlaceAndBaseDate` (Room 5->6 migration path).
-- XCTest `SavedFolderTests` (SwiftData in-memory container).
-- iOS + Android compile.
-PHYSICAL (owner device):
-- Editor sheet look (detents, Liquid Glass fallback), date picker, haptic feel.
-- Rename propagates to shelf/folders; "de <nome>" title; thumbnail instead of coin.
-- Pencil opens editor, not static sheet.
+## Files touched
+- android/app/src/test/java/app/suuvi/data/SavedFolderDaoTest.kt — teste RED (0811b98), SDK pin (0c38441)
+- android/app/src/main/java/app/suuvi/ui/CollectionScreen.kt — sobrepõe nome/lugar/base date salvos (ca9f749)
+- android/app/src/main/java/app/suuvi/ui/CollectionProfileSheet.kt — editor com upsert (ca9f749)
+- android/app/src/main/res/values/strings.xml, values-pt-rBR/strings.xml — folder_* strings (ca9f749)
+- ios/Suuvi/Screens/CollectionProfileView.swift, SavedFolder SwiftData, SavedFolderTests — (ca9f749)
 
-## Risks
-- No local SDK: CI is the only compile proof.
-- Unproven physical: Liquid Glass look, Picker-in-Menu checkmark, haptic feel.
-- Room migration + SwiftData model only provable in CI.
-- Kotlin `items` as `gridItems` unverified in CI.
-- Slice 4 diff not reviewed line by line.
+## Next step (exact, first action)
+Aguardar ordem do dono para o restante da fatia 5: iOS `SampleData.folders(usedBy:stored:)` overlay + `ShelfItem.folderId` + ShelfView/FoldersView `@Query SavedFolder` + onOpen por id; Android FoldersScreen thumbnail e lastUsed; `fixtures/folders.json` só se estritamente necessário (edição manual).
+
+## Risks / blocked / owner decisions needed
+- Sem SDK local: CI é a única prova de compilação.
+- Não provado fisicamente: Liquid Glass, checkmark do Picker, haptics.
+- Migração Room 5→6 e modelo SwiftData provados só pelo CI.
+- `items` como `gridItems` no Kotlin não verificado em CI além do compile.
+- Diff da fatia 4 não revisado linha a linha.
+- Decisão do dono: autorizar fim da fatia 5 restante e fatia 6 (localização/texto).
