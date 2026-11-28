@@ -16,9 +16,13 @@ Owner 2026-11-28: remove mock data, keep one empty default collection "Minha col
 - Android raw-key issue (a11y/tier) not located. Empty Tag/Nota check marks; placeholder icon; iOS SDK warning; ASC build 2 never queried.
 - seedForCi/DebugSeed and preset "Moeda de Lisboa" left (CI/route only).
 
-## Release (build 3) — PENDING OWNER CHOICE
+## Release (build 3) — DONE (run 46159776782, success)
+- Bump `09f8a16` pushed to main (owner chose main). Release run #7 on main: conclusion success (android + ios jobs; job-level logs not read).
+- NOT PROVEN: APK/TestFlight build install; TestFlight processing; ci.yml run on main push not checked.
+- Owner choice recorded: trailer only `Claude-Session` (no model name in commits).
+
+## Release (build 3) — history (superseded)
 - Local commit `09f8a16` chore(release): bump build number (iOS CURRENT_PROJECT_VERSION 2→3, Android versionCode 2→3). NOT PUSHED: owner rule = stop before push on version change.
-- release.yml is workflow_dispatch; owner must choose ref: (1) main after push of bump (recommended), (2) feature branch, (3) hold.
 - No Play Console / App Store authorized.
 
 ## Next step
