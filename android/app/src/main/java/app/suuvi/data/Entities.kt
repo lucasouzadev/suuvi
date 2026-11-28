@@ -68,4 +68,6 @@ data class SavedPiece(
     val createdAt: Long,
     /** Nota opcional (ate 140 caracteres); aparece no card "suvenir do dia". */
     val note: String? = null,
+    /** Faces (ate 4 imagens, separadas por '|'; a primeira = imagePath). null = so a imagem da capa. Ver FaceRules. */
+    val faces: String? = null,
 )

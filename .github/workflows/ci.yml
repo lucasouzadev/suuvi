@@ -104,6 +104,10 @@ jobs:
           sleep 25
           xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot ios-capturelifted.png
           xcrun simctl terminate "${{ steps.sim.outputs.udid }}" app.suuvi.Suuvi
+          xcrun simctl launch "${{ steps.sim.outputs.udid }}" app.suuvi.Suuvi -startRoute capturebuilt
+          sleep 30
+          xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot ios-capturebuilt.png
+          xcrun simctl terminate "${{ steps.sim.outputs.udid }}" app.suuvi.Suuvi
           xcrun simctl launch "${{ steps.sim.outputs.udid }}" app.suuvi.Suuvi -startRoute search
           sleep 5
           xcrun simctl io "${{ steps.sim.outputs.udid }}" screenshot ios-search.png
@@ -249,6 +253,9 @@ jobs:
             adb shell am start -S -n app.suuvi/.MainActivity --es route capturelifted
             sleep 100
             adb exec-out screencap -p > android-capturelifted.png
+            adb shell am start -S -n app.suuvi/.MainActivity --es route capturebuilt
+            sleep 110
+            adb exec-out screencap -p > android-capturebuilt.png
             adb logcat -d -s suuvi:W '*:S' > android-lift-log.txt || true; adb logcat -d | grep -i -E 'mlkit|subject|optional module|dynamite' | tail -40 >> android-lift-log.txt || true
             adb shell am start -S -n app.suuvi/.MainActivity --es route search
             sleep 5

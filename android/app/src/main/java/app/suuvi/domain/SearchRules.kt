@@ -29,11 +29,4 @@ object SearchRules {
 }
 
 val SampleData.searchItems: List<SearchItem>
-    get() = listOf(
-        SearchItem("s1", "Lisboa", "🏺", "lisboa", 12, listOf("viagem", "arte")),
-        SearchItem("s2", "Café", "☕️", "cafe", 5, listOf("comida")),
-        SearchItem("s3", "Feira", "🌿", "feira", 7, listOf("natureza", "comida")),
-        SearchItem("s4", "Praia", "🐚", "praia", 3, listOf("viagem", "natureza")),
-        SearchItem("s5", "Mercado", "🍎", "mercado", 2, listOf("comida", "viagem")),
-        SearchItem("s6", "Ateliê", "🎨", "atelie", 9, listOf("arte", "casa")),
-    )
+    get() = emptyList()

@@ -29,17 +29,8 @@ extension DailyPick {
 /// Dados de exemplo ate a Shelf ler do banco local.
 enum SampleData {
     static let collection: [ShelfItem] = [
-        ShelfItem(name: "Lisboa", emoji: "🏺", place: "lisboa", tier: .coin, number: 12, status: .ready),
-        ShelfItem(name: "Café", emoji: "☕️", place: "cafe", tier: .magnet, number: 5, status: .draft),
-        ShelfItem(name: "Feira", emoji: "🌿", place: "feira", tier: .pin, number: 7, status: .failed),
+        ShelfItem(name: "Minha coleção", emoji: "🪙", place: "", tier: .coin, number: 0, status: .draft),
     ]
-    static let received: [ShelfItem] = [
-        ShelfItem(name: "Praia", emoji: "🐚", place: "ana", tier: .coin, number: 3, status: .ready),
-        ShelfItem(name: "Mercado", emoji: "🍎", place: "bia", tier: .pin, number: 2, status: .draft),
-    ]
-    static let dailyPicks: [DailyPick] = [
-        DailyPick(emoji: "🏺", title: "Moeda de Lisboa", note: "Achada numa feira de rua, num domingo de sol.", epochDay: 20150, place: "lisboa"),
-        DailyPick(emoji: "☕️", title: "Ímã do café", note: "O primeiro café depois da viagem.", epochDay: 20210, place: "cafe"),
-        DailyPick(emoji: "🌿", title: "Pin da feira", note: "Uma folha que ficou na bolsa.", epochDay: 20300, place: "feira"),
-    ]
+    static let received: [ShelfItem] = []
+    static let dailyPicks: [DailyPick] = []
 }

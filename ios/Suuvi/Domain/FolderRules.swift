@@ -48,10 +48,6 @@ extension SampleData {
     static func folderId(forName name: String) -> String? { folders.first { $0.name == name }?.id }
 
     static let folders: [FolderItem] = [
-        FolderItem(id: "f1", name: "Lisboa", emoji: "🏺", place: "lisboa", number: 12, lastUsedEpochDay: 20320),
-        FolderItem(id: "f2", name: "Café", emoji: "☕️", place: "cafe", number: 5, lastUsedEpochDay: 20315),
-        FolderItem(id: "f3", name: "Feira", emoji: "🌿", place: "feira", number: 7, lastUsedEpochDay: 20300),
-        FolderItem(id: "f4", name: "Praia", emoji: "🐚", place: "praia", number: 3, lastUsedEpochDay: 20280),
-        FolderItem(id: "f5", name: "Mercado", emoji: "🍎", place: "mercado", number: 2, lastUsedEpochDay: 20250),
+        FolderItem(id: "f1", name: "Minha coleção", emoji: "🪙", place: "", number: 0, lastUsedEpochDay: 0),
     ]
 }

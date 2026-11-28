@@ -40,6 +40,8 @@ import app.suuvi.design.SuuviRadius
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.EditRules
 import app.suuvi.domain.PieceRules
+import app.suuvi.domain.FaceRules
+import app.suuvi.ui.components.FacesStrip
 import kotlinx.coroutines.launch
 import app.suuvi.domain.SampleData
 import app.suuvi.domain.collectionDetail
@@ -58,7 +60,12 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
     var note by rememberSaveable { mutableStateOf("") }
     var saved by rememberSaveable { mutableStateOf(preset) }
     // Imagem guardada da peca (topo da cascata); com "@sample" (so CI) so existe depois de salvar.
-    var shownImage by rememberSaveable { mutableStateOf(if (image == "@sample") null else image) }
+    // Faces da peca como texto "a|b|c" (FaceRules); a primeira e a capa.
+    var facesText by rememberSaveable { mutableStateOf<String?>(if (image == "@sample") null else image) }
+    val faces = FaceRules.decode(facesText)
+    val shownImage = FaceRules.cover(faces)
+    var replacing by rememberSaveable { mutableStateOf(-1) }   // -2 = nenhum, -1 = adicionar, >=0 = trocar a face
+    var originalFaces by rememberSaveable { mutableStateOf<String?>(null) }
     val detail = SampleData.collectionDetail(folderId)
     val cascade = ((detail?.pieces?.map { it.emoji } ?: emptyList()) + (detail?.folder?.emoji ?: "🏺")).take(3)
     val valid = EditRules.isValid(title, place)
@@ -70,7 +77,27 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
     androidx.compose.runtime.LaunchedEffect(pieceId) {
         if (pieceId == null) return@LaunchedEffect
         val found = if (pieceId == "first") firstSaved(dao, folderId) else dao.savedPiece(pieceId)
-        found?.let { title = it.title; place = it.place; tag = it.tag ?: ""; note = it.note ?: ""; shownImage = it.imagePath; editing = it }
+        found?.let { title = it.title; place = it.place; tag = it.tag ?: ""; note = it.note ?: ""; val f = it.faces ?: it.imagePath; facesText = f; originalFaces = f; editing = it }
+    }
+
+    // Nova face: foto da galeria -> recorte no aparelho -> entra em faces.
+    val facePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        val target = replacing
+        replacing = -2
+        if (uri != null && target > -2) scope.launch {
+            val rel = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
+                val f = app.suuvi.services.ImageStore.savePhoto(context, bytes)
+                val out = app.suuvi.services.ImageStore.cutoutFile(context, f)
+                if (runCatching { app.suuvi.services.ObjectLifter.lift(context, f, out) }.isSuccess) "cutouts/" + out.name else "photos/" + f.name
+            } ?: return@launch
+            val cur = FaceRules.decode(facesText)
+            facesText = FaceRules.encode(if (target >= 0) FaceRules.replace(cur, target, rel) else FaceRules.add(cur, rel))
+        }
+    }
+    fun pickFace(index: Int) {
+        replacing = index
+        facePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
     /** Valida, normaliza, emite o #n e grava. Nada acontece se a peca for invalida. */
@@ -80,20 +107,28 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 val cur = editing ?: return@launch
                 val e = PieceRules.update(title, place, tag, note) ?: return@launch
                 dao.updateSavedPiece(cur.id, e.title, e.place, e.tag, e.note)
+                dao.updateFaces(cur.id, facesText, shownImage)
+                // Arquivos das faces que sairam (removidas ou trocadas) nao ficam orfaos.
+                FaceRules.decode(originalFaces).filter { it !in faces }.forEach { app.suuvi.services.ImageStore.deleteFiles(context, it) }
                 onBack()
                 return@launch
             }
             val existing = dao.savedNumbers(folderId)
             val p = PieceRules.create(title, place, tag, existing, PieceRules.issued(existing, app.suuvi.services.PieceStore.stored(context, folderId)), note) ?: return@launch
-            val img = if (image == "@sample") app.suuvi.services.ImageStore.saveSample(context) else image   // "@sample": so o CI
+            val sample = if (image == "@sample") app.suuvi.services.ImageStore.saveSample(context) else null   // "@sample": so o CI
+            val list = if (sample != null) listOf(sample) else faces
+            val img = FaceRules.cover(list)
             dao.insertSavedPiece(
                 app.suuvi.data.SavedPiece(
                     java.util.UUID.randomUUID().toString(), folderId, p.number, p.title, p.place, p.tag, "🪙", img,
                     System.currentTimeMillis(), p.note,
+                    FaceRules.encode(list),
                 ),
             )
-            shownImage = img
+            facesText = FaceRules.encode(list)
             app.suuvi.services.PieceStore.setIssued(context, folderId, p.number)
+            title = p.title
+            place = p.place
             tag = p.tag ?: ""
             note = p.note ?: ""
             saved = true
@@ -112,7 +147,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
         verticalArrangement = Arrangement.spacedBy(SuuviSpace.s4),
     ) {
         Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
-            Text(stringResource(if (pieceId == null) R.string.edit_title else R.string.edit_title_edit), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)
+            Text(stringResource(if (saved) R.string.edit_saved_title else if (pieceId == null) R.string.edit_title else R.string.edit_title_edit), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.a11y_back), onBack)
                 androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
@@ -140,6 +175,8 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 // Com foto: ela vem inteira na frente, campos embaixo ocupando a tela.
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s7)) {
                     HeroStack(img, cascade.take(2))
+                    FacesStrip(faces, editable = !saved, onMove = { a, b -> facesText = FaceRules.encode(FaceRules.move(faces, a, b)) },
+                        onReplace = { pickFace(it) }, onRemove = { facesText = FaceRules.encode(FaceRules.remove(faces, it)) }, onAdd = { pickFace(-1) })
                     fields(Modifier.fillMaxWidth())
                 }
             } else {

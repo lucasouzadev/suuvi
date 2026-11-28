@@ -49,4 +49,14 @@ class CaptureFixtureTest {
             assertEquals(c.getString("expect"), got)
         }
     }
+
+    @Test
+    fun stage() {
+        val cases = root.getJSONArray("stage")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val got = CaptureRules.stage(c.getInt("photos"), c.getInt("lifted"), c.getBoolean("lifting"), c.getBoolean("built"), c.getBoolean("building")).name.lowercase()
+            assertEquals(c.getString("expect"), got)
+        }
+    }
 }

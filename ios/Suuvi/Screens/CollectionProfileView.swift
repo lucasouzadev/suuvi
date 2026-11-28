@@ -84,13 +84,13 @@ struct CollectionProfileView: View {
             row {
                 Text("profile.format").font(.body).foregroundStyle(SuuviColor.text)
                 Spacer()
-                Text(LocalizedStringKey("tier.\(PieceTier.default.rawValue)"))
+                Text(LocalizedStringKey(String("tier." + PieceTier.default.rawValue)))
                     .font(.body).foregroundStyle(SuuviColor.textMuted)
             }
             row {
                 Text("profile.status").font(.body).foregroundStyle(SuuviColor.text)
                 Spacer()
-                Text(LocalizedStringKey("a11y.status.\(detail.status.rawValue)"))
+                Text(LocalizedStringKey(String("a11y.status." + detail.status.rawValue)))
                     .font(.body).foregroundStyle(SuuviColor.textMuted)
             }
         }

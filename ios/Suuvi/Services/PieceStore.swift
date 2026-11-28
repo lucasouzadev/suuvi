@@ -12,7 +12,7 @@ enum PieceStore {
     static func delete(_ piece: SavedPiece, among all: [SavedPiece], context: ModelContext) {
         let existing = all.filter { $0.folderId == piece.folderId }.map(\.number)
         setIssued(PieceRules.issued(existing: existing, stored: stored(piece.folderId)), folder: piece.folderId)
-        ImageStore.deleteFiles(relative: piece.imagePath)
+        for f in FaceRules.decode(piece.faces ?? piece.imagePath) { ImageStore.deleteFiles(relative: f) }
         context.delete(piece)
         try? context.save()
     }

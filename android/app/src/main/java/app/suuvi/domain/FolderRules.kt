@@ -33,10 +33,4 @@ fun SampleData.foldersUsedBy(saved: List<app.suuvi.data.SavedPiece>): List<Folde
 fun SampleData.folderId(name: String): String? = folders.firstOrNull { it.name == name }?.id
 
 val SampleData.folders: List<FolderItem>
-    get() = listOf(
-        FolderItem("f1", "Lisboa", "🏺", "lisboa", 12, 20320),
-        FolderItem("f2", "Café", "☕️", "cafe", 5, 20315),
-        FolderItem("f3", "Feira", "🌿", "feira", 7, 20300),
-        FolderItem("f4", "Praia", "🐚", "praia", 3, 20280),
-        FolderItem("f5", "Mercado", "🍎", "mercado", 2, 20250),
-    )
+    get() = listOf(FolderItem("f1", "Minha coleção", "🪙", "", 0, 0))

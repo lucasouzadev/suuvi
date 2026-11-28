@@ -2,6 +2,9 @@ package app.suuvi.domain
 
 enum class CtaState { DISABLED, LIFT, LIFTING, CREATE }
 
+/** Etapa da Captura: recorta, constroi o modelo 3D e so entao libera a peca (ready). */
+enum class CaptureStage { EMPTY, LIFT, LIFTING, BUILD, BUILDING, READY }
+
 data class PixelRect(val x: Int, val y: Int, val w: Int, val h: Int)
 
 /** Regras da Captura/Recorte. Mesmas regras no iOS (CaptureRules.swift); fixtures/capture.json valida as duas. */
@@ -17,6 +20,16 @@ object CaptureRules {
         lifting -> CtaState.LIFTING
         lifted == photos -> CtaState.CREATE
         else -> CtaState.LIFT
+    }
+
+    /** Etapa da tela. Mudar as fotos zera `built` (quem chama). */
+    fun stage(photos: Int, lifted: Int, lifting: Boolean, built: Boolean, building: Boolean): CaptureStage = when {
+        photos == 0 -> CaptureStage.EMPTY
+        lifting -> CaptureStage.LIFTING
+        building -> CaptureStage.BUILDING
+        lifted < photos -> CaptureStage.LIFT
+        !built -> CaptureStage.BUILD
+        else -> CaptureStage.READY
     }
 
     /** Caixa dos pixels com alpha >= limiar (alpha em ordem de linhas), ou null se nao ha nenhum. */

@@ -5,7 +5,8 @@ final class CaptureFixtureTests: XCTestCase {
     private struct Alpha: Decodable { let name: String; let rows: [String]; let expect: [Int]? }
     private struct Crop: Decodable { let name: String; let box: [Int]; let image: [Int]; let expect: [Int] }
     private struct Cta: Decodable { let photos: Int; let lifted: Int; let lifting: Bool; let expect: String }
-    private struct Fixture: Decodable { let maxPhotos: Int; let alphaBounds: [Alpha]; let paddedCrop: [Crop]; let cta: [Cta] }
+    private struct Stage: Decodable { let photos: Int; let lifted: Int; let lifting: Bool; let built: Bool; let building: Bool; let expect: String }
+    private struct Fixture: Decodable { let maxPhotos: Int; let alphaBounds: [Alpha]; let paddedCrop: [Crop]; let cta: [Cta]; let stage: [Stage] }
 
     private func load() throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath)
@@ -31,6 +32,12 @@ final class CaptureFixtureTests: XCTestCase {
             let r = CaptureRules.paddedCrop(PixelRect(x: c.box[0], y: c.box[1], w: c.box[2], h: c.box[3]),
                                             imageWidth: c.image[0], imageHeight: c.image[1])
             XCTAssertEqual(r, PixelRect(x: c.expect[0], y: c.expect[1], w: c.expect[2], h: c.expect[3]), c.name)
+        }
+    }
+
+    func testStage() throws {
+        for c in try load().stage {
+            XCTAssertEqual(CaptureRules.stage(photos: c.photos, lifted: c.lifted, lifting: c.lifting, built: c.built, building: c.building).rawValue, c.expect)
         }
     }
 

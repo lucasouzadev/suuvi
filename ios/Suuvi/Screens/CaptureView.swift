@@ -5,24 +5,28 @@ import PhotosUI
 struct CaptureView: View {
     @Environment(\.dismiss) private var dismiss
     var autoSample = false
+    var autoBuild = false
     var onCreate: (String?) -> Void = { _ in }
 
     @State private var photos: [CapturedPhoto] = []
     @State private var lifting = false
+    @State private var built = false
+    @State private var building = false
     @State private var showSource = false
     @State private var showLibrary = false
     @State private var showCamera = false
     @State private var pick: PhotosPickerItem?
 
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s4), GridItem(.flexible(), spacing: SuuviSpace.s4)]
-    private var cta: CtaState {
-        CaptureRules.cta(photos: photos.count, lifted: photos.filter { $0.cutout != nil }.count, lifting: lifting)
+    private var lifted: Int { photos.filter { $0.cutout != nil }.count }
+    private var stage: CaptureStage {
+        CaptureRules.stage(photos: photos.count, lifted: lifted, lifting: lifting, built: built, building: building)
     }
 
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
             BackBar(title: "capture.title", onBack: { dismiss() })
-            ScrollView {
+            if stage == .ready { readyBlock } else { ScrollView {
                 VStack(spacing: SuuviSpace.s5) {
                     LazyVGrid(columns: columns, spacing: SuuviSpace.s4) {
                         ForEach(0..<CaptureRules.maxPhotos, id: \.self) { i in
@@ -40,7 +44,7 @@ struct CaptureView: View {
                         .foregroundStyle(photos.contains(where: { $0.failed }) ? SuuviColor.danger : SuuviColor.textMuted)
                         .multilineTextAlignment(.center)
                 }
-            }
+            } }
             footer
         }
         .padding(.horizontal, SuuviSpace.s5)
@@ -63,6 +67,7 @@ struct CaptureView: View {
                   let d = try? Data(contentsOf: u) else { return }
             add(d)
             await liftAll()
+            if autoBuild { await build() }
         }
     }
 
@@ -74,11 +79,11 @@ struct CaptureView: View {
                     .foregroundStyle(SuuviColor.onAccent)
                     .padding(.horizontal, SuuviSpace.s6)
                     .frame(minHeight: 44)
-                    .background(Capsule().fill(cta == .create ? SuuviColor.accent : SuuviColor.bg))
-                    .overlay(Capsule().stroke(cta == .create ? SuuviColor.accent : SuuviColor.border, lineWidth: 1))
+                    .background(Capsule().fill(stage == .ready ? SuuviColor.accent : SuuviColor.bg))
+                    .overlay(Capsule().stroke(stage == .ready ? SuuviColor.accent : SuuviColor.border, lineWidth: 1))
             }
-            .disabled(cta == .disabled || cta == .lifting)
-            .opacity(cta == .disabled ? 0.4 : 1)
+            .disabled(stage == .empty || stage == .lifting || stage == .building)
+            .opacity(stage == .empty ? 0.4 : 1)
             HStack {
                 HStack(spacing: SuuviSpace.s1) {
                     SuuviIcon(name: "ic_timer", size: 16)
@@ -93,22 +98,47 @@ struct CaptureView: View {
     }
 
     private var ctaTitle: LocalizedStringKey {
-        switch cta {
-        case .disabled, .lift: return "capture.lift"
+        switch stage {
+        case .empty, .lift: return "capture.lift"
         case .lifting: return "capture.lifting"
-        case .create: return "capture.create"
+        case .build: return "capture.build"
+        case .building: return "capture.building"
+        case .ready: return "capture.continue"
         }
     }
 
     private func ctaTapped() {
-        if cta == .create { onCreate(imagePath()) } else { Task { await liftAll() } }
+        switch stage {
+        case .ready: onCreate(FaceRules.encode(faces()))
+        case .build: Task { await build() }
+        default: Task { await liftAll() }
+        }
     }
 
-    /// Imagem da peca: primeiro recorte pronto; senao a primeira foto.
-    private func imagePath() -> String? {
-        PieceRules.imagePath(
+    /// Faces da peca (ate 4): o recorte de cada foto, ou a propria foto quando o recorte falhou.
+    private func faces() -> [String] {
+        FaceRules.fromCapture(
             cutouts: photos.map { $0.cutout == nil ? nil : "cutouts/" + $0.photoURL.deletingPathExtension().lastPathComponent + ".png" },
             photos: photos.map { "photos/" + $0.photoURL.lastPathComponent })
+    }
+
+    /// Etapa "Construindo modelo": monta a malha 3D no aparelho; pronta, mostra o sucesso e a previa 3D.
+    private func build() async {
+        guard let cover = FaceRules.cover(faces()) else { return }
+        building = true
+        await Task.yield()
+        let ok = await Task.detached(priority: .userInitiated) { ShapeLoader.solid(relative: cover, smooth: true) != nil }.value
+        _ = ok   // sem recorte valido o Viewer cai na moeda de reserva: o modelo existe de qualquer forma
+        building = false
+        built = true
+    }
+
+    private var readyBlock: some View {
+        VStack(spacing: SuuviSpace.s4) {
+            ViewerView(title: "", image: FaceRules.cover(faces()), embedded: true)
+            Text("capture.ready.title").font(.system(size: 20, weight: .semibold)).foregroundStyle(SuuviColor.text)
+            Text(String(format: NSLocalizedString("capture.ready.body", comment: ""), faces().count)).font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted).multilineTextAlignment(.center)
+        }
     }
 
     private func add(_ data: Data) {
@@ -116,11 +146,13 @@ struct CaptureView: View {
               let url = try? ImageStore.savePhoto(data),
               let img = UIImage(contentsOfFile: url.path) else { return }
         photos.append(CapturedPhoto(photoURL: url, photo: img))
+        built = false
     }
 
     private func remove(_ i: Int) {
         guard photos.indices.contains(i) else { return }
         photos.remove(at: i)
+        built = false
     }
 
     private func liftAll() async {

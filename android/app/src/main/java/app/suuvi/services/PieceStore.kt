@@ -15,7 +15,7 @@ object PieceStore {
     suspend fun delete(ctx: Context, dao: SuuviDao, piece: SavedPiece) {
         val existing = dao.savedNumbers(piece.folderId)
         setIssued(ctx, piece.folderId, PieceRules.issued(existing, stored(ctx, piece.folderId)))
-        ImageStore.deleteFiles(ctx, piece.imagePath)
+        ImageStore.deleteAll(ctx, app.suuvi.domain.FaceRules.decode(piece.faces ?: piece.imagePath))
         dao.deleteSavedPiece(piece.id)
     }
 }

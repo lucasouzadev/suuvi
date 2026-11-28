@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 /// Edicao de peca: cascata a esquerda, tres campos em pilula a direita, botao que muda de rotulo ao salvar.
 struct EditView: View {
@@ -19,13 +20,20 @@ struct EditView: View {
     @State private var saved: Bool
     /// Imagem guardada da peca (aparece no topo da cascata); com "@sample" (so CI) so existe depois de salvar.
     @State private var shownImage: String?
+    /// Faces da peca (ate 4, "a|b|c"); a primeira e a capa. Edicao: trocar, remover, mover, adicionar.
+    @State private var facesText: String?
+    @State private var originalFaces: [String] = []
+    @State private var replacing: Int?
+    @State private var showFacePicker = false
+    @State private var facePick: PhotosPickerItem?
 
     init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, pieceId: String? = nil) {
         self.folderId = folderId
         self.pieceId = pieceId
         self.image = image
         self.autoCreate = autoCreate
-        _shownImage = State(initialValue: image == "@sample" ? nil : image)
+        _shownImage = State(initialValue: image == "@sample" ? nil : FaceRules.cover(FaceRules.decode(image)))
+        _facesText = State(initialValue: image == "@sample" ? nil : image)
         _title = State(initialValue: preset ? "Moeda de Lisboa" : "")
         _place = State(initialValue: preset ? "lisboa" : "")
         _tag = State(initialValue: preset ? "viagem" : "")
@@ -41,8 +49,29 @@ struct EditView: View {
     /// Edicao: preenche os campos com a peca salva (uma vez; a lista pode chegar depois da tela).
     private func load() {
         guard pieceId != nil, !loaded, let p = editing else { return }
-        title = p.title; place = p.place; tag = p.tag ?? ""; note = p.note ?? ""; shownImage = p.imagePath
+        title = p.title; place = p.place; tag = p.tag ?? ""; note = p.note ?? ""
+        facesText = p.faces ?? p.imagePath
+        originalFaces = FaceRules.decode(facesText)
+        shownImage = FaceRules.cover(originalFaces)
         loaded = true
+    }
+
+    private var faces: [String] { FaceRules.decode(facesText) }
+
+    private func setFaces(_ list: [String]) {
+        facesText = FaceRules.encode(list)
+        shownImage = FaceRules.cover(list)
+    }
+
+    /// Foto nova (trocar ou adicionar): salva, recorta (se falhar usa a foto) e entra nas faces.
+    private func addFace(_ data: Data) async {
+        guard let url = try? ImageStore.savePhoto(data) else { return }
+        let out = ImageStore.cutoutURL(for: url)
+        let ok = await Task.detached(priority: .userInitiated) { (try? ObjectLifter.lift(photo: url, to: out)) != nil }.value
+        let rel = ok ? "cutouts/" + out.lastPathComponent : "photos/" + url.lastPathComponent
+        if let i = replacing { setFaces(FaceRules.replace(faces, index: i, path: rel)) }
+        else { setFaces(FaceRules.add(faces, path: rel)) }
+        replacing = nil
     }
 
     private var valid: Bool { EditRules.isValid(title: title, place: place) }
@@ -64,7 +93,7 @@ struct EditView: View {
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
             ZStack {
-                Text(pieceId == nil ? LocalizedStringKey("edit.title") : LocalizedStringKey("edit.title.edit")).font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.text)
+                Text(saved ? LocalizedStringKey("edit.saved.title") : (pieceId == nil ? LocalizedStringKey("edit.title") : LocalizedStringKey("edit.title.edit"))).font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.text)
                 HStack {
                     IconButton(icon: "ic_chevron_left", label: "a11y.back") { dismiss() }
                     Spacer()
@@ -81,6 +110,11 @@ struct EditView: View {
                         // Com foto: ela vem inteira na frente, campos embaixo ocupando a tela.
                         VStack(spacing: SuuviSpace.s7) {
                             HeroStack(image: img, behind: Array(cascade.prefix(2)))
+                            FacesStrip(faces: faces, editable: !saved,
+                                       onMove: { setFaces(FaceRules.move(faces, from: $0, to: $1)) },
+                                       onReplace: { replacing = $0; showFacePicker = true },
+                                       onRemove: { setFaces(FaceRules.remove(faces, index: $0)) },
+                                       onAdd: { replacing = nil; showFacePicker = true })
                             fields
                         }
                     } else {
@@ -118,6 +152,12 @@ struct EditView: View {
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
+        .photosPicker(isPresented: $showFacePicker, selection: $facePick, matching: .images)
+        .onChange(of: facePick) { _, item in
+            guard let item else { return }
+            facePick = nil
+            Task { if let d = try? await item.loadTransferable(type: Data.self) { await addFace(d) } }
+        }
         .onChange(of: allSaved.count) { load() }
         .onChange(of: note) { if note.count > EditRules.maxNote { note = String(note.prefix(EditRules.maxNote)) } }
         .onAppear {
@@ -132,6 +172,9 @@ struct EditView: View {
         if pieceId != nil {
             guard let p = editing, let e = PieceRules.update(title: title, place: place, tag: tag, note: note) else { return }
             p.title = e.title; p.place = e.place; p.tag = e.tag; p.note = e.note
+            p.faces = facesText
+            p.imagePath = FaceRules.cover(faces) ?? p.imagePath
+            for f in originalFaces where !faces.contains(f) { ImageStore.deleteFiles(relative: f) }
             try? context.save()
             dismiss()
             return
@@ -139,11 +182,14 @@ struct EditView: View {
         let existing = allSaved.filter { $0.folderId == folderId }.map(\.number)
         guard let p = PieceRules.create(title: title, place: place, tag: tag, note: note, existing: existing, lastIssued: PieceRules.issued(existing: existing, stored: PieceStore.stored(folderId)))
         else { return }
-        let img = image == "@sample" ? ImageStore.saveSample() : image   // "@sample": so o CI
-        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img))
-        shownImage = img
+        let list = image == "@sample" ? [ImageStore.saveSample()].compactMap { $0 } : faces   // "@sample": so o CI
+        let img = FaceRules.cover(list)
+        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list)))
+        setFaces(list)
         PieceStore.setIssued(p.number, folder: folderId)
         try? context.save()
+        title = p.title
+        place = p.place
         tag = p.tag ?? ""
         note = p.note ?? ""
         saved = true

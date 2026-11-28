@@ -13,14 +13,14 @@ enum Route: Hashable {
 
 @main
 struct SuuviApp: App {
-    /// Rota inicial opcional (usada pelo CI para tirar print): -startRoute folders | collection | edit | editdone | created | createdphoto | collection2 | viewerphoto | viewerlow | collection5 | editpiece | deleteask | deleted | shelfnote | viewercutout | profile | settings | capture | capturelifted | search | viewer
+    /// Rota inicial opcional (usada pelo CI para tirar print): -startRoute folders | collection | edit | editdone | created | createdphoto | collection2 | viewerphoto | viewerlow | collection5 | editpiece | deleteask | deleted | shelfnote | viewercutout | profile | settings | capture | capturelifted | capturebuilt | search | viewer
     private static let start = UserDefaults.standard.string(forKey: "startRoute")
     @State private var path: [Route] = {
         switch SuuviApp.start {
         case "folders": return [.folders]
         case "settings": return [.settings]
         case "capture": return [.capture("f1", sample: false)]
-        case "capturelifted": return [.capture("f1", sample: true)]
+        case "capturelifted", "capturebuilt": return [.capture("f1", sample: true)]
         case "collection", "profile": return [.folders, .collection("f1")]
         case "viewer": return [.folders, .collection("f1"), .viewer("Moeda de Lisboa")]
         case "viewerphoto", "viewerlow": return [.folders, .collection("f1"), .viewer("Xícara", image: ImageStore.saveSampleCutout("sample-cutout-cup"))]
@@ -51,7 +51,7 @@ struct SuuviApp: App {
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .capture(let id, let sample):
-                            CaptureView(autoSample: sample, onCreate: { path.append(.edit(id, preset: false, image: $0)) })
+                            CaptureView(autoSample: sample, autoBuild: SuuviApp.start == "capturebuilt", onCreate: { path.append(.edit(id, preset: false, image: $0)) })
                                 .toolbar(.hidden, for: .navigationBar)
                         case .settings:
                             SettingsView().toolbar(.hidden, for: .navigationBar)

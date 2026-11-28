@@ -5,6 +5,8 @@ struct ViewerView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let image: String?
+    /// Embutido (Captura): so o canvas 3D, sem cabecalho nem dica.
+    var embedded = false
     /// Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada.
     @State private var smooth: Bool
     @State private var model: Model?
@@ -24,16 +26,17 @@ struct ViewerView: View {
         let rings: Int
     }
 
-    init(title: String, image: String? = nil, startLow: Bool = false) {
+    init(title: String, image: String? = nil, startLow: Bool = false, embedded: Bool = false) {
         self.title = title
         self.image = image
+        self.embedded = embedded
         let saved = UserDefaults.standard.object(forKey: "viewerSmooth") as? Bool ?? true
         _smooth = State(initialValue: startLow ? false : saved)   // startLow: so o CI
     }
 
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
-            ZStack {
+            if !embedded { ZStack {
                 Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.text)
                 HStack {
                     IconButton(icon: "ic_chevron_left", label: "a11y.back") { dismiss() }
@@ -44,7 +47,7 @@ struct ViewerView: View {
                     }
                 }
             }
-            .frame(height: 52)
+            .frame(height: 52) }
             Canvas { ctx, size in draw(&ctx, size) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(RoundedRectangle(cornerRadius: SuuviRadius.md).fill(SuuviColor.canvas))
@@ -63,11 +66,11 @@ struct ViewerView: View {
                         .onChanged { scale = ViewerRules.zoom(scale: baseScale, pinch: Double($0.magnification)) }
                         .onEnded { _ in baseScale = scale }
                 )
-            Text("viewer.hint").font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted)
+            if !embedded { Text("viewer.hint").font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted) }
         }
-        .padding(.horizontal, SuuviSpace.s5)
-        .padding(.bottom, SuuviSpace.s4)
-        .background(SuuviColor.bg)
+        .padding(.horizontal, embedded ? 0 : SuuviSpace.s5)
+        .padding(.bottom, embedded ? 0 : SuuviSpace.s4)
+        .background(embedded ? Color.clear : SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
         .task(id: smooth) {
             // Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.

@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         val start = when (intent.getStringExtra("route")) {
             "folders" -> Screen.FOLDERS
             "settings" -> Screen.SETTINGS
-            "capture", "capturelifted" -> Screen.CAPTURE
+            "capture", "capturelifted", "capturebuilt" -> Screen.CAPTURE
             "search" -> Screen.SEARCH
             "collection", "profile" -> Screen.COLLECTION
             "viewer", "viewercutout", "viewerphoto", "viewerlow" -> Screen.VIEWER
@@ -89,7 +89,8 @@ class MainActivity : ComponentActivity() {
                 Screen.CAPTURE -> CaptureScreen(
                     onBack = { screen = captureFrom },
                     onCreate = { pieceImage = it; editingId = null; screen = Screen.EDIT },
-                    autoSample = intent.getStringExtra("route") == "capturelifted",
+                    autoSample = intent.getStringExtra("route") in listOf("capturelifted", "capturebuilt"),
+                    autoBuild = intent.getStringExtra("route") == "capturebuilt",
                 )
                 Screen.SETTINGS -> SettingsScreen(onBack = { screen = Screen.SHELF })
                 Screen.SEARCH -> SearchScreen(onClose = { screen = Screen.SHELF })

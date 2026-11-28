@@ -53,9 +53,10 @@ import app.suuvi.design.SuuviRadius
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.CaptureRules
 import app.suuvi.domain.CollectionRules
-import app.suuvi.domain.CtaState
 import app.suuvi.services.ImageStore
 import app.suuvi.services.ObjectLifter
+import app.suuvi.services.ShapeLoader
+import app.suuvi.domain.CaptureStage
 import app.suuvi.ui.components.BackBar
 import app.suuvi.ui.components.CapturedPhoto
 import app.suuvi.ui.components.EmptySlot
@@ -68,11 +69,14 @@ import kotlinx.coroutines.withContext
 
 /** Captura: ate 4 fotos (camera ou galeria) em grade inclinada; Lift recorta o objeto; depois "Criar peca". */
 @Composable
-fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: Boolean = false) {
+fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: Boolean = false, autoBuild: Boolean = false) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val photos = remember { mutableStateListOf<CapturedPhoto>() }
     var lifting by remember { mutableStateOf(false) }
+    var building by remember { mutableStateOf(false) }
+    var built by remember { mutableStateOf(false) }
+    var model by remember { mutableStateOf<String?>(null) }   // imagem usada pelo preview 3D
     var showSource by remember { mutableStateOf(false) }
     var cameraFile by remember { mutableStateOf<File?>(null) }
 
@@ -84,11 +88,11 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                 CapturedPhoto(f, android.graphics.BitmapFactory.decodeFile(f.path).asImageBitmap())
             }.getOrNull()
         }
-        if (item != null) photos.add(item)
+        if (item != null) { photos.add(item); built = false }
     }
 
     suspend fun liftAll() {
-        lifting = true
+        lifting = true; built = false
         for (i in photos.indices) {
             val p = photos.getOrNull(i) ?: continue
             if (p.cutout != null) continue
@@ -101,6 +105,19 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
             if (idx >= 0) photos[idx] = photos[idx].copy(cutout = bmp, failed = bmp == null)
         }
         lifting = false
+    }
+
+    fun faces(): List<String?> = photos.map { if (it.cutout == null) null else "cutouts/" + it.file.nameWithoutExtension + ".png" }
+    fun faceList() = app.suuvi.domain.FaceRules.fromCapture(faces(), photos.map { "photos/" + it.file.name })
+
+    /** Monta o modelo 3D da capa no aparelho (ShapeLoader); falha cai no modelo de reserva. */
+    suspend fun build() {
+        building = true
+        val cover = faceList().firstOrNull()
+        withContext(Dispatchers.Default) { runCatching { ShapeLoader.solid(ctx, cover) } }
+        model = cover
+        built = true
+        building = false
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -125,10 +142,11 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
         if (autoSample && photos.isEmpty()) {
             add(withContext(Dispatchers.IO) { ctx.assets.open("sample-object.jpg").use { it.readBytes() } })
             liftAll()
+            if (autoBuild) build()
         }
     }
 
-    val cta = CaptureRules.cta(photos.size, photos.count { it.cutout != null }, lifting)
+    val stage = CaptureRules.stage(photos.size, photos.count { it.cutout != null }, lifting, built, building)
 
     if (showSource) {
         AlertDialog(
@@ -159,6 +177,13 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SuuviSpace.s5),
         ) {
+            if (stage == CaptureStage.READY) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
+                    Box(Modifier.fillMaxWidth().height(240.dp)) { ViewerScreen("", model, {}, embedded = true) }
+                    Text(stringResource(R.string.capture_ready_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.capture_ready_body, photos.size), fontSize = 15.sp, color = SuuviColor.textMuted, textAlign = TextAlign.Center)
+                }
+            }
             Column(
                 Modifier.padding(top = SuuviSpace.s2, start = SuuviSpace.s2, end = SuuviSpace.s2),
                 verticalArrangement = Arrangement.spacedBy(SuuviSpace.s4),
@@ -169,7 +194,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                             val i = row * 2 + col
                             Box(Modifier.weight(1f)) {
                                 val p = photos.getOrNull(i)
-                                if (p != null) PhotoCard(p, lifting, CollectionRules.tilt(i), onRemove = { photos.removeAt(i) })
+                                if (p != null) PhotoCard(p, lifting, CollectionRules.tilt(i), onRemove = { photos.removeAt(i); built = false })
                                 else EmptySlot(CollectionRules.tilt(i), onClick = { if (hasCamera) showSource = true else launchPicker() })
                             }
                         }
@@ -190,22 +215,21 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                     fontSize = 15.sp, color = SuuviColor.textMuted, maxLines = 1,
                 )
             }
-            val create = cta == CtaState.CREATE
+            val ready = stage == CaptureStage.READY
             OutlinedButton(
                 onClick = {
-                    if (create) onCreate(
-                        app.suuvi.domain.PieceRules.imagePath(
-                            photos.map { if (it.cutout == null) null else "cutouts/" + it.file.nameWithoutExtension + ".png" },
-                            photos.map { "photos/" + it.file.name },
-                        ),
-                    ) else scope.launch { liftAll() }
+                    when (stage) {
+                        CaptureStage.READY -> onCreate(app.suuvi.domain.FaceRules.encode(faceList()))
+                        CaptureStage.BUILD -> scope.launch { build() }
+                        else -> scope.launch { liftAll() }
+                    }
                 },
-                enabled = cta != CtaState.DISABLED && cta != CtaState.LIFTING,
-                modifier = Modifier.alpha(if (cta == CtaState.DISABLED) 0.4f else 1f),
+                enabled = stage != CaptureStage.EMPTY && stage != CaptureStage.LIFTING && stage != CaptureStage.BUILDING,
+                modifier = Modifier.alpha(if (stage == CaptureStage.EMPTY) 0.4f else 1f),
                 shape = RoundedCornerShape(SuuviRadius.pill),
-                border = BorderStroke(1.dp, if (create) SuuviColor.accent else SuuviColor.border),
+                border = BorderStroke(1.dp, if (ready) SuuviColor.accent else SuuviColor.border),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = if (create) SuuviColor.accent else SuuviColor.bg,
+                    containerColor = if (ready) SuuviColor.accent else SuuviColor.bg,
                     contentColor = SuuviColor.onAccent,
                     disabledContainerColor = SuuviColor.bg,
                     disabledContentColor = SuuviColor.onAccent,
@@ -213,9 +237,11 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
             ) {
                 Text(
                     stringResource(
-                        when (cta) {
-                            CtaState.CREATE -> R.string.capture_create
-                            CtaState.LIFTING -> R.string.capture_lifting
+                        when (stage) {
+                            CaptureStage.READY -> R.string.capture_continue
+                            CaptureStage.BUILD -> R.string.capture_build
+                            CaptureStage.BUILDING -> R.string.capture_building
+                            CaptureStage.LIFTING -> R.string.capture_lifting
                             else -> R.string.capture_lift
                         },
                     ),
