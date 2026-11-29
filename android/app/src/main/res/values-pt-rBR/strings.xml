@@ -29,6 +29,9 @@
     <string name="edit_title">Nova peça</string>
     <string name="edit_field_title">Título</string>
     <string name="edit_field_place">Lugar</string>
+    <string name="edit_use_location">Usar localização atual</string>
+    <string name="edit_locating">Localizando…</string>
+    <string name="edit_location_failed">Não foi possível obter sua localização. Digite o lugar.</string>
     <string name="edit_field_note">Nota (opcional)</string>
     <string name="edit_field_tag">Tag (opcional)</string>
     <string name="edit_save">Salvar peça</string>

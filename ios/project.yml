@@ -15,6 +15,7 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: suuvi
         INFOPLIST_KEY_NSCameraUsageDescription: Take a photo of an object to turn it into a souvenir.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Fill in where a piece is from using your current location, only when you tap the button.
         SWIFT_VERSION: "5.10"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "3"

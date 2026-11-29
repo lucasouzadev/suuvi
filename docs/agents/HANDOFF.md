@@ -1,33 +1,30 @@
-# HANDOFF — 2026-11-28 — UI/UX round 3, slice 5 (folder editor persistence)
+# HANDOFF — 2026-11-29 — UI/UX round 3, slice 6 (lugar por localizacao)
 
 ## Goal
-6 fatias de UI/UX round 3 — approved 2026-11-28 by owner: plano de 6 fatias, extras (data 1969, "@" vazio, empty-state, thumbnail, título "de <pasta>"), mapa texto + localização atual (sem busca online/chave), grid/lista persistidos, Liquid Glass com fallback. Fatia 5 aprovada ("Sim, seguir"). Build/TestFlight só por ordem explícita. Nunca mergear PR #6.
+6 fatias de UI/UX round 3 — approved 2026-11-28 by owner (plano de 6 fatias, extras, mapa texto + localizacao atual). Fatia 6 aprovada 2026-11-29 ("Siga sim"): botao "usar localizacao atual" so na peca, texto = nome do geocoder do sistema, guarda lat/lon. Build/TestFlight so por ordem explicita. Nunca mergear PR #6.
 
 ## State (verified, with evidence)
-- Implementation: partial — fatia 5 Android (editor + Room v6 persistence) feita; iOS overlay e FoldersScreen pendentes — branch `claude/suuvi-ui-ux-round-3-78cvui`, SHA `0c38441`
-- Merge: PR #6 open (não mergear) — none for this round
-- Production: not confirmed (sem build de loja, não autorizado)
-- QA: automated — CI run 46201871961 (sha 0c38441): tokens+fixtures SUCCESS, android (testes + apk) SUCCESS, ios (simulador) SUCCESS, android (emulador) SUCCESS · physical pending: editor sheet visual, date picker, haptic, rename propagando para estante/pastas, título "de <nome>", thumbnail, lápis abre editor
+- Fatia 5: done, CI PASS run 46203851508 (sha 0cbd026), 4 jobs SUCCESS. iOS overlay por id ja existia; Android Shelf/Pastas sobrepostas em 0cbd026.
+- Fatia 6: implementada, ainda sem CI — branch `claude/suuvi-ui-ux-round-3-78cvui`. Ver SHA no git log.
+- Merge: PR #6 open (nao mergear). Production: not confirmed.
+- QA: automated pending (CI do commit da fatia 6) · physical pending.
 
 ## Decisions (and why)
-- Robolectric fixado em SDK 34 (`@Config(sdk = [34])`): default targetSdk 36 não tem android-all resolvível no runner de CI. Causa do FAIL em ca9f749.
-- Data base = epoch day UTC; DatePicker millis → `Math.floorDiv(it, DAY_MILLIS)`.
-- Upsert de SavedFolder por id (Android `CollectionProfileSheet`).
+- Geocoder do sistema (rede Apple/Google) escolhido pelo dono; excecao registrada em OWNER_DECISIONS 2026-11-29.
+- Fallback sem nome do geocoder: "lat, lon" com 2 casas (LocationRules.coordinateText).
+- Digitar por cima do lugar solta as coordenadas (lat/lon = null).
+- Permissao so aproximada (Android ACCESS_COARSE_LOCATION; iOS WhenInUse). Sem Play Services.
 
 ## Files touched
-- android/app/src/test/java/app/suuvi/data/SavedFolderDaoTest.kt — teste RED (0811b98), SDK pin (0c38441)
-- android/app/src/main/java/app/suuvi/ui/CollectionScreen.kt — sobrepõe nome/lugar/base date salvos (ca9f749)
-- android/app/src/main/java/app/suuvi/ui/CollectionProfileSheet.kt — editor com upsert (ca9f749)
-- android/app/src/main/res/values/strings.xml, values-pt-rBR/strings.xml — folder_* strings (ca9f749)
-- ios/Suuvi/Screens/CollectionProfileView.swift, SavedFolder SwiftData, SavedFolderTests — (ca9f749)
+- fixtures/location.json + LocationFixtureTest.kt + LocationFixtureTests.swift — regras compartilhadas (placeName, coordinateText, validCoordinate)
+- android: LocationRules.kt, services/LocationService.kt, SavedPiece lat/lon, Room v7 + MIGRATION_6_7, DAO updateSavedPieceLocation, EditScreen botao, manifest, strings
+- ios: LocationRules.swift, Services/LocationService.swift, SavedPiece lat/lon, EditView botao, project.yml (NSLocationWhenInUseUsageDescription), Localizable.strings
 
 ## Next step (exact, first action)
-Aguardar ordem do dono para o restante da fatia 5: iOS `SampleData.folders(usedBy:stored:)` overlay + `ShelfItem.folderId` + ShelfView/FoldersView `@Query SavedFolder` + onOpen por id; Android FoldersScreen thumbnail e lastUsed; `fixtures/folders.json` só se estritamente necessário (edição manual).
+Ler o veredito de CI do commit da fatia 6; se falhar, corrigir na mesma branch (max 2 tentativas por causa).
 
 ## Risks / blocked / owner decisions needed
-- Sem SDK local: CI é a única prova de compilação.
-- Não provado fisicamente: Liquid Glass, checkmark do Picker, haptics.
-- Migração Room 5→6 e modelo SwiftData provados só pelo CI.
-- `items` como `gridItems` no Kotlin não verificado em CI além do compile.
-- Diff da fatia 4 não revisado linha a linha.
-- Decisão do dono: autorizar fim da fatia 5 restante e fatia 6 (localização/texto).
+- Sem SDK local: CI e a unica prova de compilacao. Permissao, geocoder e fluxo de localizacao so provaveis no aparelho.
+- "Tudo fica neste aparelho." (Configuracoes) deixa de ser verdade quando o geocoder e usado: decidir o texto.
+- Thumbnail no card de pasta e fixtures/folders.json (fatia 5) ficaram de fora.
+- App Store Connect: sem acesso nesta sessao; ajustes de permissao/privacidade (Nutrition Label, Info) la sao do dono. Nova chave de localizacao exige revisar a declaracao de privacidade.

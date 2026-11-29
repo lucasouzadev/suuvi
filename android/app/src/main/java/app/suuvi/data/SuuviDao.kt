@@ -36,6 +36,9 @@ interface SuuviDao {
     @Query("UPDATE saved_pieces SET title = :title, place = :place, tag = :tag, note = :note WHERE id = :id")
     suspend fun updateSavedPiece(id: String, title: String, place: String, tag: String?, note: String?)
 
+    @Query("UPDATE saved_pieces SET lat = :lat, lon = :lon WHERE id = :id")
+    suspend fun updateSavedPieceLocation(id: String, lat: Double?, lon: Double?)
+
     @Query("UPDATE saved_pieces SET faces = :faces, imagePath = :cover WHERE id = :id")
     suspend fun updateFaces(id: String, faces: String?, cover: String?)
 
