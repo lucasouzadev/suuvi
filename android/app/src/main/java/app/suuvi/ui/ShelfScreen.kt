@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.runtime.mutableStateOf
+import app.suuvi.ui.components.ShelfCell
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +35,7 @@ import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.FolderRules
 import app.suuvi.domain.SampleData
 import app.suuvi.domain.foldersUsedBy
+import app.suuvi.domain.shelfItems
 import androidx.compose.runtime.collectAsState
 import app.suuvi.domain.folderId
 import app.suuvi.domain.ShelfRules
@@ -43,10 +50,12 @@ import app.suuvi.ui.components.ShelfRow
 fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCreate: () -> Unit = {}, forceNoted: Boolean = false) {
     var segment by remember { mutableIntStateOf(0) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    var mode by remember { mutableStateOf(Prefs.shelfMode(context)) }
     val saved by remember { app.suuvi.data.SuuviDb.get(context).dao().allSavedPieces() }.collectAsState(initial = emptyList())
+    val storedFolders by remember { app.suuvi.data.SuuviDb.get(context).dao().savedFolders() }.collectAsState(initial = emptyList())
     // Colecao: da mais usada para a menos usada (peca nova sobe a pasta). Recebidas: ordem original.
     val rows = if (segment == 0) {
-        FolderRules.ordered(SampleData.foldersUsedBy(saved)).mapNotNull { f -> SampleData.collection.firstOrNull { it.name == f.name } }
+        SampleData.shelfItems(FolderRules.ordered(SampleData.foldersUsedBy(saved, storedFolders)))
     } else SampleData.received
     // A lista mantem a posicao da primeira linha pela chave; ao reordenar, volta ao topo para nao esconder a linha que subiu.
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -77,9 +86,35 @@ fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (
             selected = segment,
             onSelect = { segment = it },
         )
+        if (mode == "grid") {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2), modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
+                verticalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
+            ) {
+                gridItems(rows, key = { it.id }) { row -> ShelfCell(row, onClick = { SampleData.folderId(row.name)?.let(onOpen) }) }
+                if (saved.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = SuuviSpace.s8),
+                    verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2),
+                ) {
+                    Text(
+                        stringResource(R.string.shelf_helper_title),
+                        Modifier.fillMaxWidth(), color = SuuviColor.text,
+                        fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(R.string.shelf_helper_subtitle),
+                        Modifier.fillMaxWidth(), color = SuuviColor.textMuted,
+                        fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    )
+                }
+                }
+            }
+        } else {
         LazyColumn(Modifier.weight(1f), state = listState) {
             items(rows, key = { it.id }) { row -> ShelfRow(row, onClick = { SampleData.folderId(row.name)?.let(onOpen) }) }
-            item {
+            if (saved.isEmpty()) item {
                 Column(
                     Modifier.fillMaxWidth().padding(top = SuuviSpace.s8),
                     verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2),
@@ -97,6 +132,7 @@ fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (
                 }
             }
         }
-        FooterBar(version = "0.1.0", onCreate = onCreate)
+        }
+        FooterBar(onCreate = onCreate, mode = mode, onMode = { mode = it; Prefs.setShelfMode(context, it) })
     }
 }

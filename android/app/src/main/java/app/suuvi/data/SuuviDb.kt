@@ -9,7 +9,7 @@ object SuuviDb {
 
     fun get(context: Context): SuuviDatabase = instance ?: synchronized(this) {
         instance ?: Room.databaseBuilder(context.applicationContext, SuuviDatabase::class.java, "suuvi.db")
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .fallbackToDestructiveMigration(true)
             .build().also { instance = it }
     }
@@ -26,5 +26,20 @@ private val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
 private val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE saved_pieces ADD COLUMN faces TEXT")
+    }
+}
+
+/** 5 -> 6: pasta editavel (nome, @lugar, dia base). */
+private val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `saved_folders` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `place` TEXT NOT NULL, `baseEpochDay` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+    }
+}
+
+/** 6 -> 7: coordenadas opcionais da peca (usar localizacao atual). */
+private val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE saved_pieces ADD COLUMN lat REAL")
+        db.execSQL("ALTER TABLE saved_pieces ADD COLUMN lon REAL")
     }
 }

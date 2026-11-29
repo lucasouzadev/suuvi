@@ -25,10 +25,13 @@
     <string name="collection_count">Peças: %1$d</string>
     <string name="collection_add">Adicionar peça</string>
     <string name="collection_caption">Toque em + para adicionar uma peça a esta coleção.</string>
-    <string name="a11y_info">Info da coleção</string>
+    <string name="a11y_info">Editar coleção</string>
     <string name="edit_title">Nova peça</string>
     <string name="edit_field_title">Título</string>
     <string name="edit_field_place">Lugar</string>
+    <string name="edit_use_location">Usar localização atual</string>
+    <string name="edit_locating">Localizando…</string>
+    <string name="edit_location_failed">Não foi possível obter sua localização. Digite o lugar.</string>
     <string name="edit_field_note">Nota (opcional)</string>
     <string name="edit_field_tag">Tag (opcional)</string>
     <string name="edit_save">Salvar peça</string>
@@ -59,7 +62,7 @@
     <string name="settings_version">Versão</string>
     <string name="settings_credits_icons">Ícones: Lucide (ISC)</string>
     <string name="settings_credits_emoji">Emoji: Fluent Emoji (MIT)</string>
-    <string name="settings_privacy">Tudo fica neste aparelho.</string>
+    <string name="settings_privacy">Suas peças ficam neste aparelho. Só ao usar a localização atual, o nome do lugar é buscado no serviço de mapas do sistema.</string>
     <string name="capture_title">Nova peça</string>
     <string name="capture_caption">(até 4 fotos: frente, lados, verso)</string>
     <string name="capture_count">Fotos: %1$d/%2$d</string>
@@ -93,4 +96,11 @@
     <string name="faces_remove">Remover</string>
     <string name="faces_add">Adicionar face</string>
     <string name="faces_hint">Toque numa face para mover, trocar ou remover.</string>
+    <string name="shelf_mode_grid">Grade</string>
+    <string name="shelf_mode_list">Lista</string>
+    <string name="a11y_more">Mais opções</string>
+    <string name="folder_name">Nome</string>
+    <string name="folder_place">Lugar</string>
+    <string name="folder_date">Data</string>
+    <string name="folder_save">Salvar</string>
 </resources>

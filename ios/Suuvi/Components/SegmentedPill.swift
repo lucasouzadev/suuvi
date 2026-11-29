@@ -9,7 +9,7 @@ struct SegmentedPill: View {
         HStack(spacing: 0) {
             ForEach(options.indices, id: \.self) { i in
                 let selected = i == selection
-                Button { selection = i } label: {
+                Button { if selection != i { Haptics.play(.select) }; selection = i } label: {
                     Text(options[i])
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(SuuviColor.text)

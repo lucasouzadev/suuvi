@@ -40,6 +40,7 @@ struct SettingsView: View {
                     }
                     .padding(.vertical, SuuviSpace.s1)
                     Toggle("settings.daily", isOn: $showDaily).tint(SuuviColor.accent)
+                        .onChange(of: showDaily) { Haptics.play(.select) }
                     HStack {
                         Text("settings.language")
                         Spacer()

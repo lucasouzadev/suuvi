@@ -60,11 +60,20 @@ import app.suuvi.ui.components.StatusMark
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, startProfile: Boolean = false, onPiece: (PieceItem) -> Unit = {}, onEdit: (PieceItem) -> Unit = {}, askDeleteFirst: Boolean = false) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val base = SampleData.collectionDetail(id) ?: return
     val context = androidx.compose.ui.platform.LocalContext.current
     val dao = remember { app.suuvi.data.SuuviDb.get(context).dao() }
     val saved by dao.savedPieces(id).collectAsState(initial = emptyList())
-    val d = base.copy(pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces)) })
+    val folders by dao.savedFolders().collectAsState(initial = emptyList())
+    val stored = folders.firstOrNull { it.id == id }
+    // Nome, lugar e dia base editados sobrepoem o exemplo; ultimo uso = maior entre o dia base e as pecas.
+    val folder = base.folder.copy(
+        name = stored?.name ?: base.folder.name,
+        place = stored?.place ?: base.folder.place,
+        lastUsedEpochDay = app.suuvi.domain.FolderRules.lastUsed(stored?.baseEpochDay ?: base.folder.lastUsedEpochDay, saved.map { ShelfRules.epochDay(it.createdAt) }),
+    )
+    val d = base.copy(folder = folder, pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces)) })
     val filled = CollectionRules.slots(d.pieces.size)
     var showProfile by rememberSaveable { mutableStateOf(startProfile) }
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -81,16 +90,17 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
             text = { Text(stringResource(R.string.delete_message)) },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = {
+                    haptics.play(app.suuvi.design.Haptic.Destructive)
                     pendingDelete = null
                     scope.launch { dao.savedPiece(p.id)?.let { app.suuvi.services.PieceStore.delete(context, dao, it) } }
                 }) { Text(stringResource(R.string.delete_confirm), color = SuuviColor.accentInk) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.delete_cancel), color = SuuviColor.text) }
+                androidx.compose.material3.TextButton(onClick = { haptics.play(app.suuvi.design.Haptic.Tap); pendingDelete = null }) { Text(stringResource(R.string.delete_cancel), color = SuuviColor.text) }
             },
         )
     }
-    if (showProfile) CollectionProfileSheet(d, onDismiss = { showProfile = false })
+    if (showProfile) CollectionProfileSheet(d, stored = stored, onDismiss = { showProfile = false }, onPiece = onPiece)
     Column(
         Modifier.fillMaxSize().background(SuuviColor.bg)
             .windowInsetsPadding(WindowInsets.systemBars)
@@ -109,7 +119,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
                 Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text("@${d.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
+            if (d.folder.place.isNotEmpty()) Text("@${d.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
             Text(" #${d.folder.number} ", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.textMuted)
             StatusMark(d.status)
         }
@@ -124,11 +134,11 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
             items(filled.size, key = { if (filled[it]) d.pieces[it].id else "vaga$it" }) { i ->
                 if (filled[i]) {
                     val piece = d.pieces[i]
-                    Box(Modifier.combinedClickable(onClick = { onPiece(piece) }, onLongClick = { if (piece.saved) menuFor = piece.id })) {
+                    Box(Modifier.combinedClickable(onClick = { haptics.play(app.suuvi.design.Haptic.Tap); onPiece(piece) }, onLongClick = { if (piece.saved) { haptics.play(app.suuvi.design.Haptic.Select); menuFor = piece.id } })) {
                         PieceCard(piece, CollectionRules.tilt(i))
                         androidx.compose.material3.DropdownMenu(expanded = menuFor == piece.id, onDismissRequest = { menuFor = null }) {
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_edit)) }, onClick = { menuFor = null; onEdit(piece) })
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_delete)) }, onClick = { menuFor = null; pendingDelete = piece })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_edit)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_pencil), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Tap); menuFor = null; onEdit(piece) })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_delete)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_trash_2), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Destructive); menuFor = null; pendingDelete = piece })
                         }
                     }
                 }
@@ -149,14 +159,13 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
                     fontSize = 15.sp, color = SuuviColor.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            OutlinedButton(
-                onClick = onAdd,
+            androidx.compose.material3.Button(
+                onClick = { haptics.play(app.suuvi.design.Haptic.Confirm); onAdd() },
                 shape = RoundedCornerShape(SuuviRadius.pill),
-                border = BorderStroke(1.dp, SuuviColor.border),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = SuuviColor.text),
+                colors = ButtonDefaults.buttonColors(containerColor = SuuviColor.accent, contentColor = SuuviColor.onAccent),
             ) { Text(stringResource(R.string.collection_add), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
             Box(Modifier.size(48.dp)) {
-                IconAction(R.drawable.ic_info, stringResource(R.string.a11y_info), { showProfile = true })
+                IconAction(R.drawable.ic_pencil, stringResource(R.string.a11y_info), { showProfile = true })
             }
         }
     }

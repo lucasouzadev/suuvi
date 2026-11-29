@@ -8,7 +8,8 @@ struct FoldersView: View {
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s3),
                            GridItem(.flexible(), spacing: SuuviSpace.s3)]
     @Query private var saved: [SavedPiece]
-    private var items: [FolderItem] { FolderRules.ordered(SampleData.folders(usedBy: saved)) }
+    @Query private var stored: [SavedFolder]
+    private var items: [FolderItem] { FolderRules.ordered(SampleData.folders(usedBy: saved, stored: stored)) }
 
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
@@ -16,11 +17,11 @@ struct FoldersView: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: SuuviSpace.s3) {
                     ForEach(items) { item in
-                        Button { onOpen(item.id) } label: { FolderCard(item: item) }.buttonStyle(.plain)
+                        Button { Haptics.play(.tap); onOpen(item.id) } label: { FolderCard(item: item) }.buttonStyle(.plain)
                     }
                 }
             }
-            FooterBar(version: "0.1.0", showChevron: false)
+            FooterBar()
         }
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)

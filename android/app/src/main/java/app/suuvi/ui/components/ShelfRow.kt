@@ -1,6 +1,11 @@
 package app.suuvi.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.suuvi.design.SuuviRadius
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +32,7 @@ import app.suuvi.ui.BadgeChip
 /** Linha da lista: barra, chip letra+emoji, @lugar, letra do formato, #n e status. */
 @Composable
 fun ShelfRow(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(modifier.fillMaxWidth().clickable(onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick))) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -43,5 +48,27 @@ fun ShelfRow(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit
             StatusMark(item.status)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(SuuviColor.border))
+    }
+}
+
+/** Celula da grade: chip + status em cima, @lugar e #n embaixo, com borda. */
+@Composable
+fun ShelfCell(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    val shape = RoundedCornerShape(SuuviRadius.md)
+    Column(
+        modifier.fillMaxWidth().border(BorderStroke(1.dp, SuuviColor.border), shape)
+            .clickable(onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick))
+            .padding(SuuviSpace.s3),
+        verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            BadgeChip(letter = ShelfRules.chipLetter(item.name), emoji = item.emoji)
+            Spacer(Modifier.weight(1f))
+            StatusMark(item.status)
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("@${item.place}", Modifier.weight(1f, fill = false), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, maxLines = 1)
+            Text(" #${item.number}", fontSize = 15.sp, color = SuuviColor.textMuted)
+        }
     }
 }

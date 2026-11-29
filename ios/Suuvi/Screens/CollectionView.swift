@@ -21,17 +21,20 @@ struct CollectionView: View {
     @State private var asked = false
     @State private var showProfile: Bool
     @Query(sort: \SavedPiece.number) private var saved: [SavedPiece]
+    @Query private var folders: [SavedFolder]
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s4),
                            GridItem(.flexible(), spacing: SuuviSpace.s4)]
 
     var body: some View {
         if let base = SampleData.collectionDetail(id: id) {
             let extra = saved.filter { $0.folderId == id }.map { PieceItem(id: $0.id.uuidString, title: $0.title, emoji: $0.emoji, imagePath: $0.imagePath, saved: true, faces: FaceRules.decode($0.faces)) }
-            content(CollectionDetail(folder: base.folder, status: base.status, pieces: base.pieces + extra))
+            let stored = folders.first { $0.id == id }
+            let folder = SampleData.folders(usedBy: saved, stored: folders).first { $0.id == id } ?? base.folder
+            content(CollectionDetail(folder: folder, status: base.status, pieces: base.pieces + extra), stored: stored)
         }
     }
 
-    private func content(_ d: CollectionDetail) -> some View {
+    private func content(_ d: CollectionDetail, stored: SavedFolder?) -> some View {
         let filled = CollectionRules.slots(count: d.pieces.count)
         return VStack(spacing: SuuviSpace.s4) {
             ZStack {
@@ -48,7 +51,9 @@ struct CollectionView: View {
                     .foregroundStyle(SuuviColor.text)
                     .lineLimit(1)
                 Spacer()
-                Text("@\(d.folder.place)").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                if !d.folder.place.isEmpty {
+                    Text("@\(d.folder.place)").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                }
                 Text("#\(d.folder.number)").font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)
                 StatusMark(status: d.status)
             }
@@ -58,11 +63,11 @@ struct CollectionView: View {
                         ForEach(0..<filled.count, id: \.self) { i in
                             if filled[i] {
                                 PieceCard(piece: d.pieces[i], tilt: CollectionRules.tilt(i))
-                                    .onTapGesture { onPiece(d.pieces[i]) }
+                                    .onTapGesture { Haptics.play(.tap); onPiece(d.pieces[i]) }
                                     .contextMenu {
                                         if d.pieces[i].saved {
-                                            Button("piece.edit") { onEdit(d.pieces[i]) }
-                                            Button("piece.delete", role: .destructive) { pendingDelete = d.pieces[i] }
+                                            Button { Haptics.play(.tap); onEdit(d.pieces[i]) } label: { Label("piece.edit", image: "ic_pencil") }
+                                            Button(role: .destructive) { Haptics.play(.destructive); pendingDelete = d.pieces[i] } label: { Label("piece.delete", image: "ic_trash_2") }
                                         }
                                     }
                             } else {
@@ -81,14 +86,7 @@ struct CollectionView: View {
             // So para o CI (-startRoute collection5): abre rolado ate o fim para mostrar a 3a linha da grade.
             .defaultScrollAnchor(UserDefaults.standard.string(forKey: "startRoute") == "collection5" ? .bottom : .top)
             ZStack {
-                Button(action: onAdd) {
-                    Text("collection.add")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(SuuviColor.text)
-                        .padding(.horizontal, SuuviSpace.s6)
-                        .frame(minHeight: 44)
-                        .overlay(Capsule().stroke(SuuviColor.border, lineWidth: 1))
-                }
+                AccentButton(title: "collection.add", action: Haptics.wrap(.confirm, onAdd))
                 HStack {
                     HStack(spacing: SuuviSpace.s1) {
                         SuuviIcon(name: "ic_timer", size: 16)
@@ -97,7 +95,7 @@ struct CollectionView: View {
                     }
                     .foregroundStyle(SuuviColor.textMuted)
                     Spacer()
-                    IconButton(icon: "ic_info", label: "a11y.info") { showProfile = true }
+                    IconButton(icon: "ic_pencil", label: "a11y.info") { showProfile = true }
                 }
             }
             .frame(height: 56)
@@ -105,10 +103,10 @@ struct CollectionView: View {
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
-        .sheet(isPresented: $showProfile) { CollectionProfileView(detail: d) }
+        .sheet(isPresented: $showProfile) { CollectionProfileView(detail: d, stored: stored, onPiece: onPiece) }
         .confirmationDialog("delete.title", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                             titleVisibility: .visible, presenting: pendingDelete) { p in
-            Button("delete.confirm", role: .destructive) { delete(p) }
+            Button("delete.confirm", role: .destructive) { Haptics.play(.destructive); delete(p) }
         } message: { _ in Text("delete.message") }
         .onAppear(perform: debugAsk)
         .onChange(of: saved.count) { debugAsk() }

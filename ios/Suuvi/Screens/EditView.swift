@@ -17,6 +17,12 @@ struct EditView: View {
     @State private var place: String
     @State private var tag: String
     @State private var note = ""
+    /// Coordenadas do botao "usar localizacao atual"; nil = lugar digitado a mao.
+    @State private var lat: Double?
+    @State private var lon: Double?
+    @State private var locating = false
+    @State private var locationFailed = false
+    @State private var locator: LocationService?
     @State private var saved: Bool
     /// Imagem guardada da peca (aparece no topo da cascata); com "@sample" (so CI) so existe depois de salvar.
     @State private var shownImage: String?
@@ -52,7 +58,7 @@ struct EditView: View {
     /// Edicao: preenche os campos com a peca salva (uma vez; a lista pode chegar depois da tela).
     private func load() {
         guard pieceId != nil, !loaded, let p = editing else { return }
-        title = p.title; place = p.place; tag = p.tag ?? ""; note = p.note ?? ""
+        title = p.title; place = p.place; placeFromLocation = p.place; lat = p.lat; lon = p.lon; tag = p.tag ?? ""; note = p.note ?? ""
         facesText = p.faces ?? p.imagePath
         originalFaces = FaceRules.decode(facesText)
         shownImage = FaceRules.cover(originalFaces)
@@ -77,6 +83,23 @@ struct EditView: View {
         replacing = nil
     }
 
+    /// Texto que a localizacao colocou no lugar: digitar por cima solta as coordenadas.
+    @State private var placeFromLocation = ""
+
+    private func useLocation() {
+        Haptics.play(.tap)
+        locating = true; locationFailed = false
+        Task {
+            let service = locator ?? LocationService()
+            locator = service
+            if let r = await service.current() {
+                placeFromLocation = r.name
+                place = r.name; lat = r.lat; lon = r.lon
+            } else { locationFailed = true }
+            locating = false
+        }
+    }
+
     private var valid: Bool { EditRules.isValid(title: title, place: place) }
     private var detail: CollectionDetail? { SampleData.collectionDetail(id: folderId) }
     private var cascade: [String] {
@@ -88,6 +111,19 @@ struct EditView: View {
         VStack(spacing: SuuviSpace.s3) {
             PillField(number: 1, placeholder: "edit.field.title", text: $title, done: saved)
             PillField(number: 2, placeholder: "edit.field.place", text: $place, done: saved)
+                .onChange(of: place) { old, new in if old != new, !locating, new != placeFromLocation { lat = nil; lon = nil } }
+            if !saved {
+                Button { useLocation() } label: {
+                    Text(locating ? LocalizedStringKey("edit.locating") : LocalizedStringKey("edit.use.location"))
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(SuuviColor.accentInk)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SuuviSpace.s3)
+                }
+                .disabled(locating)
+                if locationFailed {
+                    Text("edit.location.failed").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, SuuviSpace.s3)
+                }
+            }
             PillField(number: 3, placeholder: "edit.field.tag", text: $tag, done: saved)
             PillField(number: 4, placeholder: "edit.field.note", text: $note, done: saved)
         }
@@ -139,7 +175,7 @@ struct EditView: View {
                 .padding(.top, shownImage == nil ? SuuviSpace.s3 : SuuviSpace.s7)
             }
             Button {
-                if saved { leave() } else { save() }
+                if saved { Haptics.play(.tap); leave() } else { Haptics.play(.confirm); save() }
             } label: {
                 Text(saved ? "edit.done" : "edit.save")
                     .font(.system(size: 17, weight: .semibold))
@@ -179,6 +215,7 @@ struct EditView: View {
         if pieceId != nil {
             guard let p = editing, let e = PieceRules.update(title: title, place: place, tag: tag, note: note) else { return }
             p.title = e.title; p.place = e.place; p.tag = e.tag; p.note = e.note
+            p.lat = lat; p.lon = lon
             p.faces = facesText
             p.imagePath = FaceRules.cover(faces) ?? p.imagePath
             for f in originalFaces where !faces.contains(f) { ImageStore.deleteFiles(relative: f) }
@@ -191,7 +228,7 @@ struct EditView: View {
         else { return }
         let list = image == "@sample" ? [ImageStore.saveSample()].compactMap { $0 } : faces   // "@sample": so o CI
         let img = FaceRules.cover(list)
-        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list)))
+        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list), lat: lat, lon: lon))
         setFaces(list)
         PieceStore.setIssued(p.number, folder: folderId)
         try? context.save()

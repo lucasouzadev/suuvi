@@ -30,3 +30,31 @@ struct ShelfRow: View {
         }
     }
 }
+
+/// Celula da grade: chip, @lugar, #n e status num cartao com borda.
+struct ShelfCell: View {
+    let item: ShelfItem
+
+    var body: some View {
+        VStack(spacing: SuuviSpace.s2) {
+            HStack {
+                BadgeChip(letter: ShelfRules.chipLetter(item.name), emoji: item.emoji)
+                Spacer(minLength: 0)
+                StatusMark(status: item.status)
+            }
+            HStack {
+                Text("@\(item.place)")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(SuuviColor.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: SuuviSpace.s1)
+                Text("#\(item.number)")
+                    .font(.system(size: 15))
+                    .foregroundStyle(SuuviColor.textMuted)
+            }
+        }
+        .padding(SuuviSpace.s3)
+        .overlay(RoundedRectangle(cornerRadius: SuuviRadius.md).stroke(SuuviColor.border, lineWidth: 1))
+    }
+}

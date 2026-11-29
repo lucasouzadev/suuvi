@@ -70,4 +70,16 @@ data class SavedPiece(
     val note: String? = null,
     /** Faces (ate 4 imagens, separadas por '|'; a primeira = imagePath). null = so a imagem da capa. Ver FaceRules. */
     val faces: String? = null,
+    /** Coordenadas do botao "usar localizacao atual"; null = lugar digitado a mao. */
+    val lat: Double? = null,
+    val lon: Double? = null,
+)
+
+/** Pasta editavel (nome, @lugar, dia base). Uma pasta por colecao; sem linha = valores de exemplo. */
+@Entity(tableName = "saved_folders")
+data class SavedFolder(
+    @PrimaryKey val id: String,
+    val name: String,
+    val place: String,
+    val baseEpochDay: Long,
 )

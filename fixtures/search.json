@@ -1,5 +1,5 @@
 {
-  "_about": "Casos compartilhados da Busca. filter: a peca entra se (consulta vazia OU a consulta, sem espacos nas pontas e sem diferenciar maiusculas, esta contida no nome, no lugar ou em alguma tag) E (tem TODAS as tags selecionadas). Ordem original preservada. allTags: tags unicas em ordem alfabetica (minusculo). Lidos pelo XCTest e pelo JUnit.",
+  "_about": "Casos compartilhados da Busca. filter: a peca entra se (consulta vazia OU a consulta, sem espacos nas pontas e sem diferenciar maiusculas, esta contida no nome, no lugar ou em alguma tag) E (tem TODAS as tags selecionadas). Ordem original preservada. allTags: tags unicas em ordem alfabetica (minusculo). Lidos pelo XCTest e pelo JUnit. chipRows: empacota rotulos de chips em linhas, na ordem; custo do chip = tamanho do texto + 4; capacidade da linha = 30; no maximo 3 chips por linha; chip sozinho acima da capacidade ocupa a propria linha.",
   "items": [
     {"id": "a", "name": "Lisboa", "place": "lisboa", "tags": ["viagem", "arte"]},
     {"id": "b", "name": "Cafe", "place": "cafe", "tags": ["comida"]},
@@ -15,5 +15,12 @@
     {"name": "espacos nas pontas da consulta", "query": "  cafe ", "selected": [], "expect": ["b"]},
     {"name": "nada encontrado", "query": "zzz", "selected": [], "expect": []}
   ],
-  "allTags": ["arte", "comida", "natureza", "viagem"]
+  "allTags": ["arte", "comida", "natureza", "viagem"],
+  "chipRows": [
+    {"name": "vazio", "labels": [], "expect": []},
+    {"name": "tres curtos cabem numa linha", "labels": ["arte", "comida", "natureza", "viagem"], "expect": [["arte", "comida", "natureza"], ["viagem"]]},
+    {"name": "maximo de tres por linha", "labels": ["a", "b", "c", "d"], "expect": [["a", "b", "c"], ["d"]]},
+    {"name": "texto longo quebra linha", "labels": ["a very long tag name here", "b", "c"], "expect": [["a very long tag name here"], ["b", "c"]]},
+    {"name": "chip maior que a capacidade fica sozinho", "labels": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "y"], "expect": [["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], ["y"]]}
+  ]
 }

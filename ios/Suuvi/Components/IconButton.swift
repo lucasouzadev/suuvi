@@ -7,7 +7,7 @@ struct IconButton: View {
     var action: () -> Void = {}
 
     var body: some View {
-        Button(action: action) {
+        Button(action: Haptics.wrap(.tap, action)) {
             SuuviIcon(name: icon)
                 .foregroundStyle(SuuviColor.text)
                 .frame(width: 44, height: 44)

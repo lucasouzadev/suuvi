@@ -54,10 +54,16 @@ import app.suuvi.ui.components.PillField
 /** Edicao de peca: cascata a esquerda, tres campos em pilula a direita, botao que muda de rotulo ao salvar. */
 @Composable
 fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = false, image: String? = null, pieceId: String? = null, onBack: () -> Unit) {
+    val haptics = app.suuvi.design.rememberHaptics()
     var title by rememberSaveable { mutableStateOf(if (preset) "Moeda de Lisboa" else "") }
     var place by rememberSaveable { mutableStateOf(if (preset) "lisboa" else "") }
     var tag by rememberSaveable { mutableStateOf(if (preset) "viagem" else "") }
     var note by rememberSaveable { mutableStateOf("") }
+    // Coordenadas do botao "usar localizacao atual"; null = lugar digitado a mao.
+    var lat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var lon by rememberSaveable { mutableStateOf<Double?>(null) }
+    var locating by rememberSaveable { mutableStateOf(false) }
+    var locationFailed by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(preset) }
     // Imagem guardada da peca (topo da cascata); com "@sample" (so CI) so existe depois de salvar.
     // Faces da peca como texto "a|b|c" (FaceRules); a primeira e a capa.
@@ -77,7 +83,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
     androidx.compose.runtime.LaunchedEffect(pieceId) {
         if (pieceId == null) return@LaunchedEffect
         val found = if (pieceId == "first") firstSaved(dao, folderId) else dao.savedPiece(pieceId)
-        found?.let { title = it.title; place = it.place; tag = it.tag ?: ""; note = it.note ?: ""; val f = it.faces ?: it.imagePath; facesText = f; originalFaces = f; editing = it }
+        found?.let { title = it.title; place = it.place; lat = it.lat; lon = it.lon; tag = it.tag ?: ""; note = it.note ?: ""; val f = it.faces ?: it.imagePath; facesText = f; originalFaces = f; editing = it }
     }
 
     // Nova face: foto da galeria -> recorte no aparelho -> entra em faces.
@@ -100,6 +106,24 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
         facePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
+    // Usar localizacao atual: pede a permissao aproximada, le uma vez e preenche o lugar (editavel) e as coordenadas.
+    fun locate() {
+        locating = true; locationFailed = false
+        scope.launch {
+            val r = app.suuvi.services.LocationService.current(context)
+            if (r != null) { place = r.name; lat = r.lat; lon = r.lon } else locationFailed = true
+            locating = false
+        }
+    }
+    val locationPermission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) locate() else locationFailed = true
+    }
+    fun useLocation() {
+        haptics.play(app.suuvi.design.Haptic.Tap)
+        val ok = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (ok) locate() else locationPermission.launch(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
     /** Valida, normaliza, emite o #n e grava. Nada acontece se a peca for invalida. */
     fun save() {
         scope.launch {
@@ -107,6 +131,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 val cur = editing ?: return@launch
                 val e = PieceRules.update(title, place, tag, note) ?: return@launch
                 dao.updateSavedPiece(cur.id, e.title, e.place, e.tag, e.note)
+                dao.updateSavedPieceLocation(cur.id, lat, lon)
                 dao.updateFaces(cur.id, facesText, shownImage)
                 // Arquivos das faces que sairam (removidas ou trocadas) nao ficam orfaos.
                 FaceRules.decode(originalFaces).filter { it !in faces }.forEach { app.suuvi.services.ImageStore.deleteFiles(context, it) }
@@ -122,7 +147,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 app.suuvi.data.SavedPiece(
                     java.util.UUID.randomUUID().toString(), folderId, p.number, p.title, p.place, p.tag, "🪙", img,
                     System.currentTimeMillis(), p.note,
-                    FaceRules.encode(list),
+                    FaceRules.encode(list), lat, lon,
                 ),
             )
             facesText = FaceRules.encode(list)
@@ -165,7 +190,13 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
             val fields: @Composable (Modifier) -> Unit = { m ->
                 Column(m, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s3)) {
                     PillField(1, stringResource(R.string.edit_field_title), title, { title = it }, saved)
-                    PillField(2, stringResource(R.string.edit_field_place), place, { place = it }, saved)
+                    PillField(2, stringResource(R.string.edit_field_place), place, { place = it; lat = null; lon = null }, saved)
+                    if (!saved) {
+                        androidx.compose.material3.TextButton(onClick = { useLocation() }, enabled = !locating) {
+                            Text(stringResource(if (locating) R.string.edit_locating else R.string.edit_use_location), color = SuuviColor.accentInk)
+                        }
+                        if (locationFailed) Text(stringResource(R.string.edit_location_failed), fontSize = 13.sp, color = SuuviColor.textMuted)
+                    }
                     PillField(3, stringResource(R.string.edit_field_tag), tag, { tag = it }, saved)
                     PillField(4, stringResource(R.string.edit_field_note), note, { note = it.take(EditRules.MAX_NOTE) }, saved)
                 }
@@ -199,7 +230,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
         Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
             OutlinedButton(
                 onClick = {
-                    if (saved) onBack() else save()
+                    if (saved) { haptics.play(app.suuvi.design.Haptic.Tap); onBack() } else { haptics.play(app.suuvi.design.Haptic.Confirm); save() }
                 },
                 enabled = enabled,
                 shape = RoundedCornerShape(SuuviRadius.pill),

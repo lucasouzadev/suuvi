@@ -38,4 +38,14 @@ class ShelfFixtureTest {
             assertEquals(c.getString("title"), c.getString("expect"), ShelfRules.chipLetter(c.getString("title")))
         }
     }
+
+    @Test
+    fun viewMode() {
+        val cases = load().getJSONArray("viewMode")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val stored: String? = if (c.isNull("stored")) null else c.getString("stored")
+            assertEquals(c.getString("name"), c.getString("expect"), ShelfRules.viewMode(stored))
+        }
+    }
 }

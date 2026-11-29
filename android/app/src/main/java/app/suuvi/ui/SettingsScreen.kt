@@ -54,6 +54,8 @@ object Prefs {
     fun setName(c: Context, v: String) = sp(c).edit().putString("profileName", v).apply()
     fun tier(c: Context) = sp(c).getString("defaultTier", SettingsRules.tiers[0]) ?: SettingsRules.tiers[0]
     fun setTier(c: Context, v: String) = sp(c).edit().putString("defaultTier", v).apply()
+    fun shelfMode(c: Context) = app.suuvi.domain.ShelfRules.viewMode(sp(c).getString("shelfMode", null))
+    fun setShelfMode(c: Context, v: String) = sp(c).edit().putString("shelfMode", v).apply()
     fun showDaily(c: Context) = sp(c).getBoolean("showDaily", true)
     fun setShowDaily(c: Context, v: Boolean) = sp(c).edit().putBoolean("showDaily", v).apply()
     /** Visual do 3D: suave (Chaikin + bevel) ou low-poly; a escolha fica guardada. */
@@ -64,6 +66,7 @@ object Prefs {
 /** Configuracoes: lista agrupada (perfil, preferencias, sobre). Tudo fica no aparelho. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(Prefs.name(ctx)) }
     var tier by remember { mutableStateOf(Prefs.tier(ctx)) }
@@ -111,7 +114,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.settings_daily), Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
                     Switch(
-                        checked = showDaily, onCheckedChange = { showDaily = it; Prefs.setShowDaily(ctx, it) },
+                        checked = showDaily, onCheckedChange = { haptics.play(app.suuvi.design.Haptic.Select); showDaily = it; Prefs.setShowDaily(ctx, it) },
                         colors = SwitchDefaults.colors(
                             checkedTrackColor = SuuviColor.accent, checkedThumbColor = SuuviColor.bg,
                             uncheckedTrackColor = SuuviColor.border, uncheckedThumbColor = SuuviColor.bg,

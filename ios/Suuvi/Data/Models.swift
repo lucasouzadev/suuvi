@@ -73,6 +73,22 @@ final class Asset {
     }
 }
 
+/// Pasta editavel (nome, @lugar, dia base). Sem registro = valores de exemplo (SampleData.folders).
+@Model
+final class SavedFolder {
+    @Attribute(.unique) var id: String
+    var name: String
+    var place: String
+    var baseEpochDay: Int
+
+    init(id: String, name: String, place: String, baseEpochDay: Int) {
+        self.id = id
+        self.name = name
+        self.place = place
+        self.baseEpochDay = baseEpochDay
+    }
+}
+
 /// Peca criada pela Edicao, guardada por colecao (folderId). O #n vem de PieceRules/Numbering.
 @Model
 final class SavedPiece {
@@ -90,8 +106,11 @@ final class SavedPiece {
     /// Faces da peca (ate 4, "a|b|c" via FaceRules); a primeira e a capa (= imagePath). nil = peca antiga, so imagePath.
     var faces: String?
     var createdAt: Date
+    /// Coordenadas do botao "usar localizacao atual"; nil = lugar digitado a mao.
+    var lat: Double?
+    var lon: Double?
 
-    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil) {
+    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil, lat: Double? = nil, lon: Double? = nil) {
         self.id = UUID()
         self.folderId = folderId
         self.number = number
@@ -102,6 +121,8 @@ final class SavedPiece {
         self.emoji = emoji
         self.imagePath = imagePath
         self.faces = faces
+        self.lat = lat
+        self.lon = lon
         self.createdAt = Date()
     }
 }

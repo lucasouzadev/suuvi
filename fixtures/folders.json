@@ -1,5 +1,5 @@
 {
- "_about": "Casos compartilhados da tela Pastas. order: mais usada recentemente primeiro (lastUsed maior); empate por nome, minusculo, ordem alfabetica. Lidos pelo XCTest e pelo JUnit. lastUsed: dia de ultimo uso efetivo = max(dia base da pasta, dia da peca salva mais recente); sem pecas = base.",
+ "_about": "Casos compartilhados da tela Pastas. order: mais usada recentemente primeiro (lastUsed maior); empate por nome, minusculo, ordem alfabetica. Lidos pelo XCTest e pelo JUnit. lastUsed: dia de ultimo uso efetivo = max(dia base da pasta, dia da peca salva mais recente); sem pecas = base. thumbnail: caminho da imagem da peca mais recente (createdAt maior) que tenha imagem; vazio se nenhuma.",
  "order": [
   {
    "name": "mais recente primeiro",
@@ -74,6 +74,37 @@
     20100
    ],
    "expect": 20320
+  }
+ ],
+ "thumbnail": [
+  {
+   "name": "sem pecas nao tem miniatura",
+   "pieces": [],
+   "expect": ""
+  },
+  {
+   "name": "peca mais recente com imagem",
+   "pieces": [
+    {"createdAt": 1000, "imagePath": "a.png"},
+    {"createdAt": 3000, "imagePath": "c.png"},
+    {"createdAt": 2000, "imagePath": "b.png"}
+   ],
+   "expect": "c.png"
+  },
+  {
+   "name": "ignora peca recente sem imagem",
+   "pieces": [
+    {"createdAt": 1000, "imagePath": "a.png"},
+    {"createdAt": 5000, "imagePath": ""}
+   ],
+   "expect": "a.png"
+  },
+  {
+   "name": "so pecas sem imagem",
+   "pieces": [
+    {"createdAt": 1000, "imagePath": ""}
+   ],
+   "expect": ""
   }
  ]
 }

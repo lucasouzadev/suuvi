@@ -22,7 +22,7 @@
 "collection.count" = "Peças: %d";
 "collection.add" = "Adicionar peça";
 "collection.caption" = "Toque em + para adicionar uma peça a esta coleção.";
-"a11y.info" = "Info da coleção";
+"a11y.info" = "Editar coleção";
 "edit.title" = "Nova peça";
 "edit.field.title" = "Título";
 "edit.field.place" = "Lugar";
@@ -56,7 +56,7 @@
 "settings.version" = "Versão";
 "settings.credits.icons" = "Ícones: Lucide (ISC)";
 "settings.credits.emoji" = "Emoji: Fluent Emoji (MIT)";
-"settings.privacy" = "Tudo fica neste aparelho.";
+"settings.privacy" = "Suas peças ficam neste aparelho. Só ao usar a localização atual, o nome do lugar é buscado no serviço de mapas do sistema.";
 "capture.title" = "Nova peça";
 "capture.caption" = "(até 4 fotos: frente, lados, verso)";
 "capture.count" = "Fotos: %d/%d";
@@ -89,3 +89,13 @@
 "faces.remove" = "Remover";
 "faces.add" = "Adicionar face";
 "faces.hint" = "Toque numa face para mover, trocar ou remover.";
+"shelf.mode.grid" = "Grade";
+"shelf.mode.list" = "Lista";
+"a11y.more" = "Mais opções";
+"folder.name" = "Nome";
+"folder.place" = "Lugar";
+"folder.date" = "Data";
+"folder.save" = "Salvar";
+"edit.use.location" = "Usar localização atual";
+"edit.locating" = "Localizando…";
+"edit.location.failed" = "Não foi possível obter sua localização. Digite o lugar.";

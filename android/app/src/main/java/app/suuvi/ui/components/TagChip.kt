@@ -14,7 +14,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.padding
+import app.suuvi.design.SuuviSpace
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
@@ -25,7 +27,7 @@ import app.suuvi.design.SuuviRadius
 @Composable
 fun TagChip(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        onClick = onClick,
+        onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick),
         modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).semantics {
             this.selected = selected
             role = Role.Button
@@ -36,8 +38,8 @@ fun TagChip(title: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     ) {
         Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
             Text(
-                title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = SuuviSpace.s3, vertical = SuuviSpace.s2),
                 color = if (selected) SuuviColor.onAccent else SuuviColor.text,
             )
         }

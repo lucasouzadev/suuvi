@@ -4,7 +4,8 @@ import XCTest
 final class SearchFixtureTests: XCTestCase {
     private struct Entry: Decodable { let id: String; let name: String; let place: String; let tags: [String] }
     private struct Case: Decodable { let name: String; let query: String; let selected: [String]; let expect: [String] }
-    private struct Fixture: Decodable { let items: [Entry]; let filter: [Case]; let allTags: [String] }
+    private struct RowCase: Decodable { let name: String; let labels: [String]; let expect: [[String]] }
+    private struct Fixture: Decodable { let items: [Entry]; let filter: [Case]; let allTags: [String]; let chipRows: [RowCase] }
 
     private func load() throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath)
@@ -28,5 +29,11 @@ final class SearchFixtureTests: XCTestCase {
     func testAllTags() throws {
         let f = try load()
         XCTAssertEqual(SearchRules.allTags(items(f)), f.allTags)
+    }
+
+    func testChipRows() throws {
+        for c in try load().chipRows {
+            XCTAssertEqual(SearchRules.chipRows(c.labels), c.expect, c.name)
+        }
     }
 }

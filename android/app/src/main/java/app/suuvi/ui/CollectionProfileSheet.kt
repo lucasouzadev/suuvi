@@ -1,7 +1,7 @@
 package app.suuvi.ui
 
-import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,42 +27,85 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.suuvi.R
+import app.suuvi.data.SavedFolder
+import app.suuvi.data.SuuviDb
+import app.suuvi.design.Haptic
 import app.suuvi.design.SuuviColor
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.CollectionDetail
+import app.suuvi.domain.PieceItem
 import app.suuvi.domain.PieceTier
 import app.suuvi.domain.SouvenirStatus
 import app.suuvi.ui.components.EmojiImage
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+private const val DAY_MILLIS = 86_400_000L
+
 /**
- * Folha de perfil da colecao (nativa Material 3): cabecalho com fechar e compartilhar nas
- * bordas, SingleChoiceSegmentedButtonRow do sistema e compartilhamento via Intent do Android.
+ * Editor da colecao (nativo Material 3): nome, @lugar e data base (dia UTC, como no iOS).
+ * Salva em SavedFolder (upsert). Aba Pecas: toque abre a peca (fecha a folha antes). Aba Detalhes: formato e status.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
-    var segment by remember { mutableIntStateOf(0) }
+fun CollectionProfileSheet(
+    detail: CollectionDetail,
+    stored: SavedFolder?,
+    onDismiss: () -> Unit,
+    onPiece: (PieceItem) -> Unit = {},
+) {
+    val haptics = app.suuvi.design.rememberHaptics()
     val context = LocalContext.current
-    val date = LocalDate.ofEpochDay(detail.folder.lastUsedEpochDay)
-        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val dao = remember { SuuviDb.get(context).dao() }
+    val scope = rememberCoroutineScope()
+    var segment by remember { mutableIntStateOf(0) }
+    var name by rememberSaveable { mutableStateOf(detail.folder.name) }
+    var place by rememberSaveable { mutableStateOf(detail.folder.place) }
+    // Edita o dia base (nao o ultimo uso, que pode vir de uma peca).
+    var day by rememberSaveable { mutableStateOf(stored?.baseEpochDay ?: detail.folder.lastUsedEpochDay) }
+    var showDate by remember { mutableStateOf(false) }
+    val trimmedName = name.trim()
+    // Remove "@" digitados no inicio: o campo ja mostra o prefixo.
+    val cleanPlace = place.trim().trimStart('@').trim()
+    val dateText = LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+
+    fun save() {
+        if (trimmedName.isEmpty()) return
+        scope.launch {
+            val id = detail.folder.id
+            // Upsert: atualiza se ja existe a linha, senao insere.
+            if (dao.savedFolder(id) != null) dao.updateSavedFolder(id, trimmedName, cleanPlace, day)
+            else dao.insertSavedFolder(SavedFolder(id, trimmedName, cleanPlace, day))
+            haptics.play(Haptic.Confirm)
+            onDismiss()
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -70,39 +116,57 @@ fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = { haptics.play(Haptic.Tap); onDismiss() }) {
                     Icon(painterResource(R.drawable.ic_x), stringResource(R.string.a11y_close), tint = SuuviColor.text)
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "${detail.folder.name} #${detail.folder.number}")
-                    }
-                    context.startActivity(Intent.createChooser(send, null))
-                }) {
-                    Icon(painterResource(R.drawable.ic_share), stringResource(R.string.a11y_share), tint = SuuviColor.text)
+                TextButton(onClick = { save() }, enabled = trimmedName.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.folder_save),
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (trimmedName.isEmpty()) SuuviColor.textMuted else SuuviColor.accentInk,
+                    )
                 }
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
                 EmojiImage(detail.folder.emoji, 72.dp)
-                Text(detail.folder.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = SuuviColor.text)
                 Text("#${detail.folder.number}", fontSize = 15.sp, color = SuuviColor.textMuted)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_map_pin), null, Modifier.size(14.dp), tint = SuuviColor.textMuted)
-                    Text(" @${detail.folder.place}", fontSize = 13.sp, color = SuuviColor.textMuted)
-                    Spacer(Modifier.width(SuuviSpace.s4))
-                    Icon(painterResource(R.drawable.ic_calendar), null, Modifier.size(14.dp), tint = SuuviColor.textMuted)
-                    Text(" $date", fontSize = 13.sp, color = SuuviColor.textMuted)
+            }
+            Column(Modifier.fillMaxWidth()) {
+                ProfileRow {
+                    Text(stringResource(R.string.folder_name), fontSize = 17.sp, color = SuuviColor.text)
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 17.sp, color = SuuviColor.text, textAlign = TextAlign.End),
+                        cursorBrush = SolidColor(SuuviColor.accent),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                ProfileRow {
+                    Text(stringResource(R.string.folder_place), fontSize = 17.sp, color = SuuviColor.text)
+                    BasicTextField(
+                        value = place,
+                        onValueChange = { place = it },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 17.sp, color = SuuviColor.text, textAlign = TextAlign.End),
+                        cursorBrush = SolidColor(SuuviColor.accent),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                ProfileRow(onClick = { haptics.play(Haptic.Tap); showDate = true }) {
+                    Text(stringResource(R.string.folder_date), Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
+                    Text(dateText, fontSize = 17.sp, color = SuuviColor.textMuted)
                 }
             }
-            val labels = listOf(stringResource(R.string.profile_pieces), stringResource(R.string.profile_details))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                val labels = listOf(stringResource(R.string.profile_pieces), stringResource(R.string.profile_details))
                 labels.forEachIndexed { i, label ->
                     SegmentedButton(
                         selected = segment == i,
-                        onClick = { segment = i },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = labels.size),
+                        onClick = { if (segment != i) haptics.play(Haptic.Select); segment = i },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
                     ) { Text(label) }
                 }
             }
@@ -116,10 +180,10 @@ fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
                         )
                     }
                     detail.pieces.forEach { piece ->
-                        ProfileRow {
-                            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(16.dp), tint = SuuviColor.textMuted)
+                        ProfileRow(onClick = { haptics.play(Haptic.Tap); onDismiss(); onPiece(piece) }) {
                             EmojiImage(piece.emoji, 24.dp)
-                            Text(piece.title, fontSize = 17.sp, color = SuuviColor.text)
+                            Text(piece.title, Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
+                            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(16.dp), tint = SuuviColor.textMuted)
                         }
                     }
                 } else {
@@ -145,13 +209,35 @@ fun CollectionProfileSheet(detail: CollectionDetail, onDismiss: () -> Unit) {
             }
         }
     }
+
+    if (showDate) {
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = day * DAY_MILLIS)
+        DatePickerDialog(
+            onDismissRequest = { showDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    // DatePicker devolve meia-noite UTC: divide pelo dia para voltar ao epoch day.
+                    pickerState.selectedDateMillis?.let { day = Math.floorDiv(it, DAY_MILLIS) }
+                    showDate = false
+                }) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDate = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
 }
 
 @Composable
-private fun ProfileRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun ProfileRow(
+    onClick: (() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SuuviSpace.s3),
             content = content,

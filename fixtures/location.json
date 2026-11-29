@@ -1,0 +1,24 @@
+{
+  "_about": "Casos compartilhados do lugar por localizacao. placeName: nome do lugar a partir do geocoder do sistema: o primeiro entre cidade, regiao e pais que nao esteja vazio apos tirar espacos das pontas; vazio se nenhum. coordinateText: texto de reserva quando o geocoder nao devolve nome: latitude e longitude com 2 casas, ponto decimal, separadas por virgula e espaco. validCoordinate: latitude de -90 a 90 e longitude de -180 a 180, extremos incluidos.",
+  "placeName": [
+    {"name": "cidade vence", "locality": "Lisboa", "adminArea": "Lisboa", "country": "Portugal", "expect": "Lisboa"},
+    {"name": "sem cidade usa regiao", "locality": "", "adminArea": "Algarve", "country": "Portugal", "expect": "Algarve"},
+    {"name": "so pais", "locality": "", "adminArea": "", "country": "Portugal", "expect": "Portugal"},
+    {"name": "tira espacos das pontas", "locality": "  Porto  ", "adminArea": "", "country": "", "expect": "Porto"},
+    {"name": "cidade so espacos cai para regiao", "locality": "   ", "adminArea": "Norte", "country": "", "expect": "Norte"},
+    {"name": "nada vira vazio", "locality": "", "adminArea": "  ", "country": "", "expect": ""}
+  ],
+  "coordinateText": [
+    {"name": "lisboa", "lat": 38.7223, "lon": -9.1393, "expect": "38.72, -9.14"},
+    {"name": "zero", "lat": 0.0, "lon": 0.0, "expect": "0.00, 0.00"},
+    {"name": "sydney", "lat": -33.8688, "lon": 151.2093, "expect": "-33.87, 151.21"}
+  ],
+  "validCoordinate": [
+    {"name": "origem", "lat": 0.0, "lon": 0.0, "expect": true},
+    {"name": "extremo norte leste", "lat": 90.0, "lon": 180.0, "expect": true},
+    {"name": "extremo sul oeste", "lat": -90.0, "lon": -180.0, "expect": true},
+    {"name": "latitude acima", "lat": 90.1, "lon": 0.0, "expect": false},
+    {"name": "longitude acima", "lat": 0.0, "lon": 180.5, "expect": false},
+    {"name": "latitude abaixo", "lat": -91.0, "lon": 10.0, "expect": false}
+  ]
+}

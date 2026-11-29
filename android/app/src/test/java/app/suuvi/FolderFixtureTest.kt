@@ -25,6 +25,18 @@ class FolderFixtureTest {
     }
 
     @Test
+    fun thumbnail() {
+        val cases = JSONObject(File("../../fixtures/folders.json").readText()).getJSONArray("thumbnail")
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            val pieces = c.getJSONArray("pieces").let { a ->
+                List(a.length()) { val e = a.getJSONObject(it); e.getLong("createdAt") to e.getString("imagePath") }
+            }
+            assertEquals(c.getString("name"), c.getString("expect"), FolderRules.thumbnail(pieces).orEmpty())
+        }
+    }
+
+    @Test
     fun lastUsed() {
         val cases = JSONObject(File("../../fixtures/folders.json").readText()).getJSONArray("lastUsed")
         for (i in 0 until cases.length()) {

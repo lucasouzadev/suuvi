@@ -8,15 +8,20 @@ struct ShelfView: View {
     var onSettings: () -> Void = {}
     var onCreate: () -> Void = {}
     @AppStorage("showDaily") private var showDaily = true
+    @AppStorage("shelfMode") private var storedMode = "list"
+    private var mode: Binding<String> {
+        Binding(get: { ShelfRules.viewMode(stored: storedMode) }, set: { storedMode = $0 })
+    }
+    private let gridColumns = [GridItem(.flexible(), spacing: SuuviSpace.s3), GridItem(.flexible(), spacing: SuuviSpace.s3)]
     var onSearch: () -> Void = {}
     var onOpen: (String) -> Void = { _ in }
 
     @Query private var saved: [SavedPiece]
+    @Query private var folders: [SavedFolder]
     /// Colecao: da mais usada para a menos usada (peca nova sobe a pasta). Recebidas: ordem original.
     private var items: [ShelfItem] {
         if segment != 0 { return SampleData.received }
-        return FolderRules.ordered(SampleData.folders(usedBy: saved))
-            .compactMap { f in SampleData.collection.first { $0.name == f.name } }
+        return SampleData.shelfItems(FolderRules.ordered(SampleData.folders(usedBy: saved, stored: folders)))
     }
     /// Sorteio do dia entre os exemplos e as pecas salvas (qualquer uma; a nota, se houver, vira o texto do card).
     private var daily: DailyPick? {
@@ -37,11 +42,20 @@ struct ShelfView: View {
             SegmentedPill(options: ["shelf.segment.collection", "shelf.segment.received"],
                           selection: $segment)
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(items) { item in
-                        Button { onOpen(item.name) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
+                if mode.wrappedValue == "grid" {
+                    LazyVGrid(columns: gridColumns, spacing: SuuviSpace.s3) {
+                        ForEach(items) { item in
+                            Button { Haptics.play(.tap); onOpen(item.folderId) } label: { ShelfCell(item: item) }.buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    LazyVStack(spacing: 0) {
+                        ForEach(items) { item in
+                            Button { Haptics.play(.tap); onOpen(item.folderId) } label: { ShelfRow(item: item) }.buttonStyle(.plain)
+                        }
                     }
                 }
+                if saved.isEmpty {
                 VStack(spacing: SuuviSpace.s2) {
                     Text("shelf.helper.title")
                         .font(.system(size: 20, weight: .semibold))
@@ -52,8 +66,9 @@ struct ShelfView: View {
                 }
                 .multilineTextAlignment(.center)
                 .padding(.top, SuuviSpace.s8)
+                }
             }
-            FooterBar(version: "0.1.0", onCreate: onCreate)
+            FooterBar(onCreate: onCreate, mode: mode)
         }
         .padding(.horizontal, SuuviSpace.s5)
         .background(SuuviColor.bg)

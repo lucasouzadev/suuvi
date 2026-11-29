@@ -22,7 +22,7 @@
 "collection.count" = "Pieces: %d";
 "collection.add" = "Add piece";
 "collection.caption" = "Tap + to add a piece to this collection.";
-"a11y.info" = "Collection info";
+"a11y.info" = "Edit collection";
 "edit.title" = "New piece";
 "edit.field.title" = "Title";
 "edit.field.place" = "Place";
@@ -56,7 +56,7 @@
 "settings.version" = "Version";
 "settings.credits.icons" = "Icons: Lucide (ISC)";
 "settings.credits.emoji" = "Emoji: Fluent Emoji (MIT)";
-"settings.privacy" = "Everything stays on this device.";
+"settings.privacy" = "Your pieces stay on this device. Only when you use current location is the place name looked up in the system map service.";
 "capture.title" = "New piece";
 "capture.caption" = "(up to 4 photos: front, sides, back)";
 "capture.count" = "Photos: %d/%d";
@@ -89,3 +89,13 @@
 "faces.remove" = "Remove";
 "faces.add" = "Add face";
 "faces.hint" = "Tap a face to move, replace or remove it.";
+"shelf.mode.grid" = "Grid";
+"shelf.mode.list" = "List";
+"a11y.more" = "More options";
+"folder.name" = "Name";
+"folder.place" = "Place";
+"folder.date" = "Date";
+"folder.save" = "Save";
+"edit.use.location" = "Use current location";
+"edit.locating" = "Locating…";
+"edit.location.failed" = "Couldn’t get your location. Type the place instead.";

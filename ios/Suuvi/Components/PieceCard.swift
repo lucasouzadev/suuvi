@@ -36,7 +36,7 @@ struct EmptySlot: View {
     var action: () -> Void = {}
 
     var body: some View {
-        Button(action: action) {
+        Button(action: Haptics.wrap(.confirm, action)) {
             SuuviIcon(name: "ic_plus", size: 28)
                 .foregroundStyle(SuuviColor.textMuted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

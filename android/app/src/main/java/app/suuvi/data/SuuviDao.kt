@@ -13,6 +13,16 @@ interface SuuviDao {
     @Insert suspend fun insertSouvenir(s: Souvenir)
     @Insert suspend fun insertAsset(a: Asset)
     @Insert suspend fun insertSavedPiece(p: SavedPiece)
+    @Insert suspend fun insertSavedFolder(f: SavedFolder)
+
+    @Query("UPDATE saved_folders SET name = :name, place = :place, baseEpochDay = :baseEpochDay WHERE id = :id")
+    suspend fun updateSavedFolder(id: String, name: String, place: String, baseEpochDay: Long)
+
+    @Query("SELECT * FROM saved_folders WHERE id = :id")
+    suspend fun savedFolder(id: String): SavedFolder?
+
+    @Query("SELECT * FROM saved_folders")
+    fun savedFolders(): Flow<List<SavedFolder>>
 
     @Query("SELECT * FROM saved_pieces WHERE folderId = :folderId ORDER BY number")
     fun savedPieces(folderId: String): Flow<List<SavedPiece>>
@@ -25,6 +35,9 @@ interface SuuviDao {
 
     @Query("UPDATE saved_pieces SET title = :title, place = :place, tag = :tag, note = :note WHERE id = :id")
     suspend fun updateSavedPiece(id: String, title: String, place: String, tag: String?, note: String?)
+
+    @Query("UPDATE saved_pieces SET lat = :lat, lon = :lon WHERE id = :id")
+    suspend fun updateSavedPieceLocation(id: String, lat: Double?, lon: Double?)
 
     @Query("UPDATE saved_pieces SET faces = :faces, imagePath = :cover WHERE id = :id")
     suspend fun updateFaces(id: String, faces: String?, cover: String?)
