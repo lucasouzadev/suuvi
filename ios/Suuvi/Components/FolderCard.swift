@@ -6,7 +6,12 @@ struct FolderCard: View {
 
     var body: some View {
         ZStack {
-            EmojiView(glyph: item.emoji, size: 40)
+            if let path = item.thumbPath, let ui = Thumbs.image(relative: path) {
+                Image(uiImage: ui).resizable().scaledToFit()
+                    .padding(.horizontal, SuuviSpace.s3).padding(.top, SuuviSpace.s3).padding(.bottom, SuuviSpace.s7)
+            } else {
+                EmojiView(glyph: item.emoji, size: 40)
+            }
             VStack {
                 Spacer()
                 HStack(alignment: .firstTextBaseline) {

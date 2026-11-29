@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,15 @@ fun FolderCard(item: FolderItem, modifier: Modifier = Modifier) {
             .border(1.dp, SuuviColor.border, RoundedCornerShape(SuuviRadius.md))
             .semantics(mergeDescendants = true) {},
     ) {
-        EmojiImage(item.emoji, 40.dp, Modifier.align(Alignment.Center))
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val bmp = androidx.compose.runtime.remember(item.thumbPath) { item.thumbPath?.let { app.suuvi.services.Thumbs.get(ctx, it) } }
+        if (bmp != null) {
+            androidx.compose.foundation.Image(
+                bmp.asImageBitmap(), null,
+                Modifier.align(Alignment.Center).fillMaxSize().padding(SuuviSpace.s3).padding(bottom = SuuviSpace.s5),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
+        } else EmojiImage(item.emoji, 40.dp, Modifier.align(Alignment.Center))
         Row(
             Modifier.fillMaxSize().padding(SuuviSpace.s3),
             verticalAlignment = Alignment.Bottom,

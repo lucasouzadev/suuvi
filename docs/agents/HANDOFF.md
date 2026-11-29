@@ -26,5 +26,5 @@ Aguardar aceite físico da fatia 6 pelo dono. Próximo passo de código só com 
 ## Risks / blocked / owner decisions needed
 - Sem SDK local: CI e a unica prova de compilacao. Permissao, geocoder e fluxo de localizacao so provaveis no aparelho.
 - Declaração de privacidade (App Store Connect e Play Console): dono faz; localização aproximada, App Functionality, opcional.
-- Thumbnail no card de pasta e fixtures/folders.json (fatia 5) ficaram de fora.
+- Thumbnail no card de pasta + `thumbnail` em fixtures/folders.json (fatia 5): implementados, aguardando CI do commit seguinte a bfeddb4. Físico: miniatura da peça mais recente aparece no card; sem foto fica o emoji.
 - App Store Connect: sem acesso nesta sessao; ajustes de permissao/privacidade (Nutrition Label, Info) la sao do dono. Nova chave de localizacao exige revisar a declaracao de privacidade.
