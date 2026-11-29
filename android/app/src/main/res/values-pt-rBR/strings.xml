@@ -62,7 +62,7 @@
     <string name="settings_version">Versão</string>
     <string name="settings_credits_icons">Ícones: Lucide (ISC)</string>
     <string name="settings_credits_emoji">Emoji: Fluent Emoji (MIT)</string>
-    <string name="settings_privacy">Tudo fica neste aparelho.</string>
+    <string name="settings_privacy">Suas peças ficam neste aparelho. Só ao usar a localização atual, o nome do lugar é buscado no serviço de mapas do sistema.</string>
     <string name="capture_title">Nova peça</string>
     <string name="capture_caption">(até 4 fotos: frente, lados, verso)</string>
     <string name="capture_count">Fotos: %1$d/%2$d</string>

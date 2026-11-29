@@ -56,7 +56,7 @@
 "settings.version" = "Version";
 "settings.credits.icons" = "Icons: Lucide (ISC)";
 "settings.credits.emoji" = "Emoji: Fluent Emoji (MIT)";
-"settings.privacy" = "Everything stays on this device.";
+"settings.privacy" = "Your pieces stay on this device. Only when you use current location is the place name looked up in the system map service.";
 "capture.title" = "New piece";
 "capture.caption" = "(up to 4 photos: front, sides, back)";
 "capture.count" = "Photos: %d/%d";

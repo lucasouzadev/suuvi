@@ -56,7 +56,7 @@
 "settings.version" = "Versão";
 "settings.credits.icons" = "Ícones: Lucide (ISC)";
 "settings.credits.emoji" = "Emoji: Fluent Emoji (MIT)";
-"settings.privacy" = "Tudo fica neste aparelho.";
+"settings.privacy" = "Suas peças ficam neste aparelho. Só ao usar a localização atual, o nome do lugar é buscado no serviço de mapas do sistema.";
 "capture.title" = "Nova peça";
 "capture.caption" = "(até 4 fotos: frente, lados, verso)";
 "capture.count" = "Fotos: %d/%d";
