@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -69,7 +71,7 @@ fun PieceCarousel(
     val ctx = LocalContext.current
     val current = pager.currentPage.coerceIn(0, pieces.lastIndex)
     // Toque leve a cada peca nova no centro (nao na primeira leitura da tela).
-    var first by remember { androidx.compose.runtime.mutableStateOf(true) }
+    var first by remember { mutableStateOf(true) }
     LaunchedEffect(current) { if (first) first = false else haptics.play(Haptic.Select) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s4), horizontalAlignment = Alignment.CenterHorizontally) {
