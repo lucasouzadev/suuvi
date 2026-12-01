@@ -99,3 +99,5 @@
 "edit.use.location" = "Use current location";
 "edit.locating" = "Locating…";
 "edit.location.failed" = "Couldn’t get your location. Type the place instead.";
+"collection.mode.carousel" = "Carousel view";
+"collection.mode.grid" = "Grid view";
