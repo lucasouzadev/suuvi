@@ -101,3 +101,6 @@
 "edit.location.failed" = "Couldn’t get your location. Type the place instead.";
 "collection.mode.carousel" = "Carousel view";
 "collection.mode.grid" = "Grid view";
+"mural.title" = "Memory wall";
+"mural.empty" = "Your memories will show up here, one per piece.";
+"a11y.mural" = "Wall";

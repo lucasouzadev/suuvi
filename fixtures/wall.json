@@ -1,0 +1,17 @@
+{
+  "_about": "Casos compartilhados do mural (parede 2,5D de memorias). O mural tem 2 colunas. Peca de indice i: col = i mod 2, row = i div 2; tilt = a mesma inclinacao das pecas da Colecao (CollectionRules.tilt). rows(count) = numero de linhas para count pecas = (count + 1) div 2 (zero pecas = zero linhas). Tolerancia 1e-6 no tilt.",
+  "cells": [
+    {"index": 0, "col": 0, "row": 0, "tilt": -2.5},
+    {"index": 1, "col": 1, "row": 0, "tilt": 2.0},
+    {"index": 2, "col": 0, "row": 1, "tilt": 1.5},
+    {"index": 3, "col": 1, "row": 1, "tilt": -2.0},
+    {"index": 4, "col": 0, "row": 2, "tilt": -2.5}
+  ],
+  "rows": [
+    {"count": 0, "expect": 0},
+    {"count": 1, "expect": 1},
+    {"count": 2, "expect": 1},
+    {"count": 3, "expect": 2},
+    {"count": 5, "expect": 3}
+  ]
+}

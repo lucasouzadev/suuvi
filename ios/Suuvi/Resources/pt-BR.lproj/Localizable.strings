@@ -101,3 +101,6 @@
 "edit.location.failed" = "Não foi possível obter sua localização. Digite o lugar.";
 "collection.mode.carousel" = "Visão em carrossel";
 "collection.mode.grid" = "Visão em grade";
+"mural.title" = "Mural de memórias";
+"mural.empty" = "Suas memórias aparecem aqui, uma por peça.";
+"a11y.mural" = "Mural";
