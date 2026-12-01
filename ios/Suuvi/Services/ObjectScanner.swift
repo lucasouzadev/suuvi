@@ -1,8 +1,7 @@
 import Foundation
-import RealityKit
 import UIKit
 
-/// Resultado de um escaneamento: o modelo e o que foi medido para decidir se vale levar ao produto.
+/// Resultado de uma montagem: o modelo e o que foi medido para decidir se vale levar ao produto.
 struct ScanReport {
     let model: URL
     let seconds: Double
@@ -12,7 +11,7 @@ struct ScanReport {
 }
 
 enum ScanStage: Equatable {
-    case idle, unsupported, capturing
+    case idle, unsupported
     case processing(Double)
     case done
     case failed(String)
@@ -30,8 +29,7 @@ enum ObjectScannerDevice {
 }
 
 #if targetEnvironment(simulator)
-/// Simulador: o Object Capture nao existe no SDK do simulador, entao so ha a versao "nao suportado".
-/// Isso mantem o CI compilando; o codigo real roda em aparelho.
+/// Simulador: a montagem por fotos nao roda aqui; o app so mostra "nao suportado".
 @MainActor
 final class ObjectScanner: ObservableObject {
     @Published private(set) var stage: ScanStage = .idle
@@ -40,75 +38,54 @@ final class ObjectScanner: ObservableObject {
     static var isSupported: Bool { false }
     static var deviceId: String { ObjectScannerDevice.id }
 
-    func start() { stage = .unsupported }
-    func cancel() { stage = .idle }
+    func build(photos: [Data]) { stage = .unsupported }
     func reset() { stage = .idle }
 }
 #else
+import RealityKit
 
-/// Teste de Object Capture (iOS 17+): captura guiada, processa no aparelho e gera um USDZ local.
+/// Teste de montagem 3D a partir de fotos (iOS 17+). Monta no aparelho com PhotogrammetrySession.
 /// Nada sai do aparelho. Nao entra no fluxo de criar peca; so a tela de teste usa.
 @MainActor
 final class ObjectScanner: ObservableObject {
     @Published private(set) var stage: ScanStage = .idle
-    @Published private(set) var session: ObjectCaptureSession?
-    @Published private(set) var captureState: ObjectCaptureSession.CaptureState = .initializing
     @Published private(set) var report: ScanReport?
 
     private var workDir: URL?
 
-    static var isSupported: Bool { ObjectCaptureSession.isSupported }
-
+    static var isSupported: Bool { PhotogrammetrySession.isSupported }
     static var deviceId: String { ObjectScannerDevice.id }
 
-    func start() {
+    /// Minimo para a reconstrucao ter angulos suficientes.
+    static let minPhotos = 10
+
+    /// Recebe as fotos escolhidas, grava numa pasta temporaria e monta o modelo.
+    func build(photos: [Data]) {
         guard Self.isSupported else { stage = .unsupported; return }
+        guard photos.count >= Self.minPhotos else {
+            stage = .failed(NSLocalizedString("scan.toofew", comment: ""))
+            return
+        }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("scan-\(UUID().uuidString)", isDirectory: true)
         let images = dir.appendingPathComponent("Images", isDirectory: true)
-        let snapshots = dir.appendingPathComponent("Snapshots", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: images, withIntermediateDirectories: true)
-            try FileManager.default.createDirectory(at: snapshots, withIntermediateDirectories: true)
+            for (i, data) in photos.enumerated() {
+                try data.write(to: images.appendingPathComponent(String(format: "photo-%03d.jpg", i)))
+            }
         } catch {
             stage = .failed(error.localizedDescription)
             return
         }
-        workDir = dir
-        var config = ObjectCaptureSession.Configuration()
-        config.checkpointDirectory = snapshots
-        let s = ObjectCaptureSession()
-        session = s
-        report = nil
-        captureState = .initializing
-        s.start(imagesDirectory: images, configuration: config)
-        stage = .capturing
-        Task { [weak self] in
-            for await state in s.stateUpdates {
-                guard let self else { return }
-                self.captureState = state
-                switch state {
-                case .completed:
-                    await self.process(images: images)
-                    return
-                case .failed(let error):
-                    self.stage = .failed(error.localizedDescription)
-                    return
-                default:
-                    break
-                }
-            }
-        }
-    }
-
-    func cancel() {
-        session?.cancel()
-        session = nil
-        stage = .idle
         cleanup()
+        workDir = dir
+        report = nil
+        stage = .processing(0)
+        let started = Date()
+        Task { await process(images: images, count: photos.count, started: started) }
     }
 
     func reset() {
-        session = nil
         report = nil
         stage = .idle
         cleanup()
@@ -119,10 +96,8 @@ final class ObjectScanner: ObservableObject {
         workDir = nil
     }
 
-    private func process(images: URL) async {
+    private func process(images: URL, count: Int, started: Date) async {
         guard let dir = workDir else { return }
-        let started = Date()
-        stage = .processing(0)
         let out = dir.appendingPathComponent("model.usdz")
         do {
             let ps = try PhotogrammetrySession(input: images, configuration: PhotogrammetrySession.Configuration())
@@ -135,8 +110,7 @@ final class ObjectScanner: ObservableObject {
                     throw error
                 case .processingComplete:
                     let bytes = (try? FileManager.default.attributesOfItem(atPath: out.path)[.size] as? Int64) ?? 0
-                    let photos = (try? FileManager.default.contentsOfDirectory(atPath: images.path).count) ?? 0
-                    report = ScanReport(model: out, seconds: Date().timeIntervalSince(started), bytes: bytes, photos: photos, device: Self.deviceId)
+                    report = ScanReport(model: out, seconds: Date().timeIntervalSince(started), bytes: bytes, photos: count, device: ObjectScannerDevice.id)
                     stage = .done
                 default:
                     break

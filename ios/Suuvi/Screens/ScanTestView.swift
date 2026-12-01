@@ -1,19 +1,18 @@
+import PhotosUI
 import QuickLook
 import SwiftUI
-#if !targetEnvironment(simulator)
-import RealityKit
-#endif
 
-/// Tela de teste do escaneamento 3D (so aparece com a chave ligada em Configuracoes).
-/// Mostra se o aparelho suporta, guia a captura, processa no aparelho e mede tempo, tamanho e fotos.
+/// Tela de teste da montagem 3D (so aparece com a chave ligada em Configuracoes).
+/// Escolhe fotos do objeto, monta no aparelho e mede tempo, tamanho, fotos e aparelho.
 struct ScanTestView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var scanner = ObjectScanner()
+    @State private var picks: [PhotosPickerItem] = []
     @State private var showModel = false
 
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
-            BackBar(title: "scan.title", onBack: { scanner.cancel(); dismiss() })
+            BackBar(title: "scan.title", onBack: { scanner.reset(); dismiss() })
             content
         }
         .padding(.horizontal, SuuviSpace.s5)
@@ -21,6 +20,17 @@ struct ScanTestView: View {
         .navigationBarBackButtonHidden(true)
         .sheet(isPresented: $showModel) {
             if let url = scanner.report?.model { QuickLookPreview(url: url).ignoresSafeArea() }
+        }
+        .onChange(of: picks) { _, new in
+            guard !new.isEmpty else { return }
+            Task {
+                var data: [Data] = []
+                for item in new {
+                    if let d = try? await item.loadTransferable(type: Data.self) { data.append(d) }
+                }
+                picks = []
+                scanner.build(photos: data)
+            }
         }
     }
 
@@ -33,15 +43,23 @@ struct ScanTestView: View {
                     .font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted)
                 Text(ObjectScanner.deviceId).font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
                 Spacer()
-                AccentButton(title: "scan.start", action: Haptics.wrap(.confirm) { scanner.start() })
-                    .disabled(!ObjectScanner.isSupported)
-                    .opacity(ObjectScanner.isSupported ? 1 : 0.4)
+                PhotosPicker(selection: $picks, maxSelectionCount: 40, matching: .images) {
+                    Text("scan.pick")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(SuuviColor.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Capsule().fill(SuuviColor.accent))
+                }
+                .disabled(!ObjectScanner.isSupported)
+                .opacity(ObjectScanner.isSupported ? 1 : 0.4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case .unsupported:
-            message("scan.unsupported", retry: false)
-        case .capturing:
-            capture
+            VStack(spacing: SuuviSpace.s4) {
+                Spacer()
+                Text("scan.unsupported").font(.system(size: 17)).foregroundStyle(SuuviColor.text).multilineTextAlignment(.center)
+                Spacer()
+            }
         case .processing(let fraction):
             VStack(spacing: SuuviSpace.s4) {
                 Spacer()
@@ -62,43 +80,6 @@ struct ScanTestView: View {
         }
     }
 
-    private func message(_ key: LocalizedStringKey, retry: Bool) -> some View {
-        VStack(spacing: SuuviSpace.s4) {
-            Spacer()
-            Text(key).font(.system(size: 17)).foregroundStyle(SuuviColor.text).multilineTextAlignment(.center)
-            Spacer()
-        }
-    }
-
-    #if targetEnvironment(simulator)
-    private var capture: some View { EmptyView() }
-    #else
-    private var capture: some View {
-        VStack(spacing: SuuviSpace.s3) {
-            if let session = scanner.session {
-                ObjectCaptureView(session: session)
-                    .clipShape(RoundedRectangle(cornerRadius: SuuviRadius.md))
-                HStack(spacing: SuuviSpace.s3) {
-                    Button { Haptics.play(.tap); scanner.cancel() } label: {
-                        Text("scan.cancel").foregroundStyle(SuuviColor.text).frame(minWidth: 88, minHeight: 48)
-                    }
-                    switch scanner.captureState {
-                    case .ready:
-                        AccentButton(title: "scan.detect", action: Haptics.wrap(.confirm) { _ = session.startDetecting() })
-                    case .detecting:
-                        AccentButton(title: "scan.capture", action: Haptics.wrap(.confirm) { session.startCapturing() })
-                    case .capturing:
-                        AccentButton(title: "scan.finish", action: Haptics.wrap(.confirm) { session.finish() })
-                    default:
-                        ProgressView().frame(maxWidth: .infinity)
-                    }
-                }
-            }
-        }
-        .frame(maxHeight: .infinity)
-    }
-    #endif
-
     private func result(_ r: ScanReport) -> some View {
         VStack(alignment: .leading, spacing: SuuviSpace.s4) {
             Text("scan.done").font(.system(size: 20, weight: .semibold)).foregroundStyle(SuuviColor.text)
@@ -109,6 +90,7 @@ struct ScanTestView: View {
             Spacer()
             ShareLink(item: r.model) { Text("scan.share").frame(maxWidth: .infinity, minHeight: 48) }
             AccentButton(title: "scan.open", action: Haptics.wrap(.confirm) { showModel = true })
+            AccentButton(title: "scan.retry", action: Haptics.wrap(.tap) { scanner.reset() })
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -123,7 +105,7 @@ struct ScanTestView: View {
     }
 }
 
-/// Abre o USDZ no QuickLook do sistema (sem SceneKit nem RealityKit na tela).
+/// Abre o USDZ no QuickLook do sistema.
 private struct QuickLookPreview: UIViewControllerRepresentable {
     let url: URL
 
