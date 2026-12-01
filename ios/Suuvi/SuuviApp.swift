@@ -9,6 +9,7 @@ enum Route: Hashable {
     case edit(String, preset: Bool, auto: Bool = false, image: String? = nil)
     case viewer(String, image: String? = nil, faces: [String] = [])
     case editPiece(String, pieceId: String)
+    case scanTest
 }
 
 @main
@@ -55,6 +56,8 @@ struct SuuviApp: App {
                                 .toolbar(.hidden, for: .navigationBar)
                         case .settings:
                             SettingsView().toolbar(.hidden, for: .navigationBar)
+                        case .scanTest:
+                            ScanTestView().toolbar(.hidden, for: .navigationBar)
                         case .folders:
                             FoldersView(onOpen: { path.append(.collection($0)) }).toolbar(.hidden, for: .navigationBar)
                         case .collection(let id):
