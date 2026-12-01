@@ -1,30 +1,27 @@
-# HANDOFF — 2026-12-01 — Carrossel da Colecao (referencia em video)
+# HANDOFF — 2026-12-01 — Formato Polaroid + mural 2,5D (direcao nova do dono)
 
 ## Goal
-Chegar perto do video de referencia do dono (itens 3D recortados em carrossel horizontal). Aprovado 2026-12-01 pelo dono: viabilidade primeiro, depois "Interface primeiro" = modo Carrossel NOVO dentro da Colecao, ao lado da grade 2x2 (toggle por icone, preferencia por aparelho). Plano aprovado: regras com testes primeiro, tela nas duas plataformas, branch recomeçada do main.
+Em vez de escanear objetos reais em 3D (fotogrametria descartada), o app oferece FORMATOS definidos (Moeda, Pin, Ima ja existem so como rotulo; agora Polaroid, depois quebra-cabeca, selo, ingresso) e um MURAL de memorias (parede 2,5D) para ver a colecao. Aprovado 2026-12-01 pelo dono: Polaroid primeiro; mural 2,5D; fatia 1 = formato Polaroid. Build/TestFlight e merge so por ordem explicita.
 
 ## State (verified, with evidence)
-- Main `96c21e4`: fatias 5-6 + miniatura de pasta mergeadas pelo dono. Release run 46279983286 (main): iOS enviado ao TestFlight, APK release assinado gerado (tentativa 2, apos 429 do Maven Central).
-- Carrossel: CI PASS no commit `80701f4` (run 46578851160): tokens+fixtures, ios (simulador), android (testes+apk), android (emulador) — todos SUCCESS. Branch recomeçada de main. Sem prova visual (giro, escala, deslize so no aparelho).
-- PR #7 (rascunho, marcado pronto para revisao pelo dono em 2026-12-01): aberto, nao mergeado, mergeable_state clean.
-- Merge: PR #7 aberto, nao mergeado (so com ordem do dono). TestFlight/APK: build anterior (96c21e4), sem o carrossel. Novo build so com ordem do dono.
+- Main `2d61e80`: carrossel da Colecao mergeado (PR #7). Release de TestFlight com o carrossel: NAO feito.
+- Branch `claude/suuvi-polaroid-format` (nova, de main; push permitido pelo dono): fatia 1a implementada, aguardando CI. Nunca compilada localmente (sem SDK).
+- PR #8 (teste de fotogrametria, branch `claude/suuvi-ui-ux-round-3-78cvui`): parado em rascunho, CI verde em `4e8fea9`, NAO mergear. Motivo: ObjectCaptureSession/View nao existem no SDK de aparelho do Xcode 26.6; a versao por fotos (PhotogrammetrySession) compila mas nunca rodou num iPhone.
+- Release de TestFlight de `4e8fea9` foi cancelado por infra (sem passos); sem build novo desde `96c21e4`.
 
 ## Decisions (and why)
-- Carrossel gira o RECORTE (rotationY / rotation3DEffect), nao o modelo 3D: barato e sem malha por item. Nao e escaneamento fotografico.
-- Viabilidade do 3D fotografico: iOS possivel via Object Capture (verificar `PhotogrammetrySession.isSupported`); Android sem opcao embutida/aberta achada (so servidor). Nao implementado.
-- Sem texto, imagem ou moldura tracejada do video no app (regra AGENTS.md §4).
+- Formato = "compositor de imagem": cada formato gera um PNG com alfa (Polaroid = cartao de papel, foto quadrada, base larga) e o pipeline de recorte/contorno/extrusao atual faz o 3D. Nao mexe no visualizador.
+- Medidas da Polaroid em inteiros, fixture `fixtures/format.json` (mesmas no iOS e Android). Proporcao 57/297/20 por mil do lado.
+- Hoje o formato era so rotulo: a peca salva NAO guarda formato. Persistir (Room v8 + SwiftData) fica para a fatia 1b.
 
-## Files touched
-- fixtures/carousel.json + CarouselFixtureTest.kt + CarouselFixtureTests.swift — scale, opacity, yaw, progress, viewMode
-- android: domain/CarouselRules.kt, ui/components/PieceCarousel.kt, CollectionScreen.kt (toggle + menu extraido), SettingsScreen.kt (Prefs.collectionMode), strings, ic_gallery_horizontal
-- ios: Domain/CarouselRules.swift, Components/PieceCarousel.swift, Screens/CollectionView.swift, Localizable.strings, icone
-- design/icons/gallery-horizontal.svg (Lucide, ISC) + saidas geradas
+## Files touched (fatia 1a)
+- fixtures/format.json + FormatFixtureTest.kt + FormatFixtureTests.swift; Domain/FormatRules (Kotlin e Swift)
+- services/PolaroidComposer (Kotlin e Swift); CaptureScreen.kt / CaptureView.swift (seletor Recorte | Polaroid, compositor no lugar do recorte); strings en + pt-BR
 
 ## Next step (exact, first action)
-Aguardar ordem do dono: (a) merge do PR #7, (b) build de TestFlight/APK com o carrossel, (c) testes fisicos da fatia 5-6 e do carrossel. Sem codigo novo sem ordem.
+Ler o CI do PR em rascunho da fatia 1a; se falhar, corrigir na mesma branch (max 2 tentativas por causa). Depois 1b: guardar o formato na peca (SavedPiece.format, Room v8, SwiftData opcional) e passar o formato da Captura ate a Edicao.
 
 ## Risks / blocked / owner decisions needed
-- Sem SDK local: CI e a unica prova de compilacao. Giro, escala, snap do pager e sentido do giro (sinal de rotationY) so provaveis no aparelho.
-- Abas "inventory/collections" e Shelf no estilo do video: fora do escopo, aguardam decisao.
-- 3D fotografico (Object Capture no iOS) aguarda decisao; Android exigiria servidor (conflita com "sem backend").
-- Privacidade (App Store Connect / Play Console): dono disse que fez; nao verificado por mim.
+- Sem SDK local: CI e a unica prova de compilacao. Visual da Polaroid (proporcoes, cor do papel, sombra) so no aparelho.
+- Mural 2,5D, quebra-cabeca e outros formatos: ainda nao iniciados.
+- Apple: certificados de desenvolvimento chegaram ao limite uma vez (dono revogou); build de TestFlight depende disso e do runner macOS.
