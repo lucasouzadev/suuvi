@@ -6,6 +6,8 @@ struct SettingsView: View {
     @AppStorage("profileName") private var name = ""
     @AppStorage("defaultTier") private var tier = SettingsRules.tiers[0]
     @AppStorage("showDaily") private var showDaily = true
+    /// Teste de escaneamento 3D (Object Capture): desligado por padrao; ligado, aparece a linha que abre a tela de teste.
+    @AppStorage("scan3dTest") private var scanTest = false
 
     private var tierIndex: Binding<Int> {
         Binding(
@@ -47,6 +49,17 @@ struct SettingsView: View {
                         Text("settings.language.value").foregroundStyle(SuuviColor.textMuted)
                     }
                 } header: { sectionTitle("settings.preferences") }
+                Section {
+                    Toggle("settings.scan", isOn: $scanTest).tint(SuuviColor.accent)
+                        .onChange(of: scanTest) { Haptics.play(.select) }
+                    if scanTest {
+                        NavigationLink(value: Route.scanTest) { Text("settings.scan.open") }
+                    }
+                } header: {
+                    sectionTitle("settings.experimental")
+                } footer: {
+                    Text("settings.scan.footer").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                }
                 Section {
                     HStack {
                         Text("settings.version")
