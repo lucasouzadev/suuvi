@@ -1,4 +1,5 @@
 import Foundation
+import RealityKit
 import UIKit
 
 /// Resultado de um escaneamento: o modelo e o que foi medido para decidir se vale levar ao produto.
@@ -44,7 +45,6 @@ final class ObjectScanner: ObservableObject {
     func reset() { stage = .idle }
 }
 #else
-import RealityKit
 
 /// Teste de Object Capture (iOS 17+): captura guiada, processa no aparelho e gera um USDZ local.
 /// Nada sai do aparelho. Nao entra no fluxo de criar peca; so a tela de teste usa.
