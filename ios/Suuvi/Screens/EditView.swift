@@ -10,6 +10,8 @@ struct EditView: View {
     let folderId: String
     private let autoCreate: Bool
     private let image: String?
+    /// Formato escolhido na Captura ("cutout" ou "polaroid"); gravado na peca nova.
+    private let format: String?
     /// Edicao de peca ja salva (id do SavedPiece; "first" = primeira da colecao, so CI). nil = peca nova.
     private let pieceId: String?
     @State private var loaded = false
@@ -35,7 +37,8 @@ struct EditView: View {
     /// Fim do fluxo de criacao: depois de salvar, voltar/Concluir vai para a colecao, nao para a captura (R2.4).
     private let onFinish: (() -> Void)?
 
-    init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, pieceId: String? = nil, onFinish: (() -> Void)? = nil) {
+    init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, format: String? = nil, pieceId: String? = nil, onFinish: (() -> Void)? = nil) {
+        self.format = format
         self.folderId = folderId
         self.onFinish = onFinish
         self.pieceId = pieceId
@@ -228,7 +231,7 @@ struct EditView: View {
         else { return }
         let list = image == "@sample" ? [ImageStore.saveSample()].compactMap { $0 } : faces   // "@sample": so o CI
         let img = FaceRules.cover(list)
-        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list), lat: lat, lon: lon))
+        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list), lat: lat, lon: lon, format: format))
         setFaces(list)
         PieceStore.setIssued(p.number, folder: folderId)
         try? context.save()

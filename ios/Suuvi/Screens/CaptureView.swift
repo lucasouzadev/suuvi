@@ -6,7 +6,7 @@ struct CaptureView: View {
     @Environment(\.dismiss) private var dismiss
     var autoSample = false
     var autoBuild = false
-    var onCreate: (String?) -> Void = { _ in }
+    var onCreate: (String?, String) -> Void = { _, _ in }
 
     @State private var photos: [CapturedPhoto] = []
     @State private var lifting = false
@@ -16,6 +16,9 @@ struct CaptureView: View {
     @State private var showLibrary = false
     @State private var showCamera = false
     @State private var pick: PhotosPickerItem?
+    /// 0 = Recorte do objeto, 1 = Polaroid (FormatRules.all). Trocar de formato refaz os recortes.
+    @State private var formatIndex = 0
+    private var format: String { FormatRules.all[formatIndex] }
 
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s4), GridItem(.flexible(), spacing: SuuviSpace.s4)]
     private var lifted: Int { photos.filter { $0.cutout != nil }.count }
@@ -26,6 +29,7 @@ struct CaptureView: View {
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
             BackBar(title: "capture.title", onBack: { dismiss() })
+            if stage != .ready { SegmentedPill(options: ["format.cutout", "format.polaroid"], selection: $formatIndex) }
             if stage == .ready { readyBlock } else { ScrollView {
                 VStack(spacing: SuuviSpace.s5) {
                     LazyVGrid(columns: columns, spacing: SuuviSpace.s4) {
@@ -63,6 +67,10 @@ struct CaptureView: View {
         }
         .photosPicker(isPresented: $showLibrary, selection: $pick, matching: .images)
         .fullScreenCover(isPresented: $showCamera) { CameraPicker { add($0) }.ignoresSafeArea() }
+        .onChange(of: formatIndex) {
+            for i in photos.indices { photos[i].cutout = nil; photos[i].failed = false }
+            built = false
+        }
         .onChange(of: pick) { _, item in
             guard let item else { return }
             pick = nil
@@ -107,8 +115,8 @@ struct CaptureView: View {
 
     private var ctaTitle: LocalizedStringKey {
         switch stage {
-        case .empty, .lift: return "capture.lift"
-        case .lifting: return "capture.lifting"
+        case .empty, .lift: return format == FormatRules.polaroid ? "capture.polaroid" : "capture.lift"
+        case .lifting: return format == FormatRules.polaroid ? "capture.composing" : "capture.lifting"
         case .build: return "capture.build"
         case .building: return "capture.building"
         case .ready: return "capture.continue"
@@ -117,7 +125,7 @@ struct CaptureView: View {
 
     private func ctaTapped() {
         switch stage {
-        case .ready: onCreate(FaceRules.encode(faces()))
+        case .ready: onCreate(FaceRules.encode(faces()), format)
         case .build: Task { await build() }
         default: Task { await liftAll() }
         }
@@ -173,9 +181,12 @@ struct CaptureView: View {
 
     private func liftAll() async {
         lifting = true
+        let isPolaroid = format == FormatRules.polaroid
         for i in photos.indices where photos[i].cutout == nil {
             let src = photos[i].photoURL, out = ImageStore.cutoutURL(for: src)
-            let ok = await Task.detached(priority: .userInitiated) { (try? ObjectLifter.lift(photo: src, to: out)) != nil }.value
+            let ok = await Task.detached(priority: .userInitiated) {
+                (try? (isPolaroid ? PolaroidComposer.compose(photo: src, to: out) : ObjectLifter.lift(photo: src, to: out))) != nil
+            }.value
             guard photos.indices.contains(i), photos[i].photoURL == src else { continue }
             photos[i].failed = !ok
             if ok { photos[i].cutout = UIImage(contentsOfFile: out.path) }

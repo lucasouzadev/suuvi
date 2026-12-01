@@ -109,8 +109,10 @@ final class SavedPiece {
     /// Coordenadas do botao "usar localizacao atual"; nil = lugar digitado a mao.
     var lat: Double?
     var lon: Double?
+    /// Formato da peca ("cutout" ou "polaroid", FormatRules); nil = cutout (pecas antigas).
+    var format: String?
 
-    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil, lat: Double? = nil, lon: Double? = nil) {
+    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil, lat: Double? = nil, lon: Double? = nil, format: String? = nil) {
         self.id = UUID()
         self.folderId = folderId
         self.number = number
@@ -123,6 +125,7 @@ final class SavedPiece {
         self.faces = faces
         self.lat = lat
         self.lon = lon
+        self.format = format
         self.createdAt = Date()
     }
 }

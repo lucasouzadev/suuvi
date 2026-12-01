@@ -101,3 +101,7 @@
 "edit.location.failed" = "Não foi possível obter sua localização. Digite o lugar.";
 "collection.mode.carousel" = "Visão em carrossel";
 "collection.mode.grid" = "Visão em grade";
+"format.cutout" = "Recorte";
+"format.polaroid" = "Polaroid";
+"capture.polaroid" = "Criar Polaroid";
+"capture.composing" = "Compondo…";

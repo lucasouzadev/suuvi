@@ -78,7 +78,7 @@ import kotlin.math.roundToInt
 
 /** Captura: ate 4 fotos (camera ou galeria) em grade inclinada; Lift recorta o objeto; depois "Criar peca". */
 @Composable
-fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: Boolean = false, autoBuild: Boolean = false) {
+fun CaptureScreen(onBack: () -> Unit, onCreate: (String?, String) -> Unit, autoSample: Boolean = false, autoBuild: Boolean = false) {
     val haptics = app.suuvi.design.rememberHaptics()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -89,6 +89,9 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
     var model by remember { mutableStateOf<String?>(null) }   // imagem usada pelo preview 3D
     var showSource by remember { mutableStateOf(false) }
     var cameraFile by remember { mutableStateOf<File?>(null) }
+    // 0 = Recorte do objeto, 1 = Polaroid (FormatRules.all). Trocar de formato refaz os recortes.
+    var formatIndex by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val isPolaroid = app.suuvi.domain.FormatRules.all[formatIndex] == app.suuvi.domain.FormatRules.POLAROID
 
     suspend fun add(bytes: ByteArray) {
         if (!CaptureRules.canAdd(photos.size)) return
@@ -107,7 +110,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
             val p = photos.getOrNull(i) ?: continue
             if (p.cutout != null) continue
             val out = ImageStore.cutoutFile(ctx, p.file)
-            val res = runCatching { ObjectLifter.lift(ctx, p.file, out) }
+            val res = runCatching { if (isPolaroid) app.suuvi.services.PolaroidComposer.compose(p.file, out) else ObjectLifter.lift(ctx, p.file, out) }
             res.exceptionOrNull()?.let { android.util.Log.w("suuvi", "lift failed: $it", it) }
             val ok = res.isSuccess
             val bmp = if (ok) withContext(Dispatchers.IO) { android.graphics.BitmapFactory.decodeFile(out.path)?.asImageBitmap() } else null
@@ -183,6 +186,19 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
         verticalArrangement = Arrangement.spacedBy(SuuviSpace.s4),
     ) {
         BackBar(stringResource(R.string.capture_title), onBack)
+        if (stage != CaptureStage.READY) {
+            app.suuvi.ui.components.SegmentedPill(
+                options = listOf(stringResource(R.string.format_cutout), stringResource(R.string.format_polaroid)),
+                selected = formatIndex,
+                onSelect = { i ->
+                    if (i != formatIndex) {
+                        formatIndex = i
+                        photos.indices.forEach { photos[it] = photos[it].copy(cutout = null, failed = false) }
+                        built = false
+                    }
+                },
+            )
+        }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(SuuviSpace.s5),
@@ -258,7 +274,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                 onClick = {
                     haptics.play(app.suuvi.design.Haptic.Confirm)
                     when (stage) {
-                        CaptureStage.READY -> onCreate(app.suuvi.domain.FaceRules.encode(faceList()))
+                        CaptureStage.READY -> onCreate(app.suuvi.domain.FaceRules.encode(faceList()), app.suuvi.domain.FormatRules.all[formatIndex])
                         CaptureStage.BUILD -> scope.launch { build() }
                         else -> scope.launch { liftAll() }
                     }
@@ -280,8 +296,8 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                             CaptureStage.READY -> R.string.capture_continue
                             CaptureStage.BUILD -> R.string.capture_build
                             CaptureStage.BUILDING -> R.string.capture_building
-                            CaptureStage.LIFTING -> R.string.capture_lifting
-                            else -> R.string.capture_lift
+                            CaptureStage.LIFTING -> if (isPolaroid) R.string.capture_composing else R.string.capture_lifting
+                            else -> if (isPolaroid) R.string.capture_polaroid else R.string.capture_lift
                         },
                     ),
                     fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,

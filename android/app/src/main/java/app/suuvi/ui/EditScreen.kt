@@ -53,7 +53,7 @@ import app.suuvi.ui.components.PillField
 
 /** Edicao de peca: cascata a esquerda, tres campos em pilula a direita, botao que muda de rotulo ao salvar. */
 @Composable
-fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = false, image: String? = null, pieceId: String? = null, onBack: () -> Unit) {
+fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = false, image: String? = null, pieceId: String? = null, format: String? = null, onBack: () -> Unit) {
     val haptics = app.suuvi.design.rememberHaptics()
     var title by rememberSaveable { mutableStateOf(if (preset) "Moeda de Lisboa" else "") }
     var place by rememberSaveable { mutableStateOf(if (preset) "lisboa" else "") }
@@ -147,7 +147,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 app.suuvi.data.SavedPiece(
                     java.util.UUID.randomUUID().toString(), folderId, p.number, p.title, p.place, p.tag, "🪙", img,
                     System.currentTimeMillis(), p.note,
-                    FaceRules.encode(list), lat, lon,
+                    FaceRules.encode(list), lat, lon, format,
                 ),
             )
             facesText = FaceRules.encode(list)

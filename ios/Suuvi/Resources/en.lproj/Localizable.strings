@@ -101,3 +101,7 @@
 "edit.location.failed" = "Couldn’t get your location. Type the place instead.";
 "collection.mode.carousel" = "Carousel view";
 "collection.mode.grid" = "Grid view";
+"format.cutout" = "Cutout";
+"format.polaroid" = "Polaroid";
+"capture.polaroid" = "Make Polaroid";
+"capture.composing" = "Composing…";
