@@ -12,6 +12,7 @@ import app.suuvi.ui.CaptureScreen
 import app.suuvi.ui.CollectionScreen
 import app.suuvi.ui.EditScreen
 import app.suuvi.ui.FoldersScreen
+import app.suuvi.ui.MuralScreen
 import app.suuvi.ui.SearchScreen
 import app.suuvi.ui.SettingsScreen
 import app.suuvi.services.ImageStore
