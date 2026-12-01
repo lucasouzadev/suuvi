@@ -24,6 +24,8 @@
     <string name="collection_from">from %1$s</string>
     <string name="collection_count">Pieces: %1$d</string>
     <string name="collection_add">Add piece</string>
+    <string name="collection_mode_carousel">Carousel view</string>
+    <string name="collection_mode_grid">Grid view</string>
     <string name="collection_caption">Tap + to add a piece to this collection.</string>
     <string name="a11y_info">Edit collection</string>
     <string name="edit_title">New piece</string>

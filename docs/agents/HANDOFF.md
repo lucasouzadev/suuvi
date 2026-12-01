@@ -1,30 +1,30 @@
-# HANDOFF — 2026-11-29 — UI/UX round 3, slices 5–6 (CI PASS)
+# HANDOFF — 2026-12-01 — Carrossel da Colecao (referencia em video)
 
 ## Goal
-6 fatias de UI/UX round 3 — approved 2026-11-28 by owner (plano de 6 fatias, extras, mapa texto + localizacao atual). Fatia 6 aprovada 2026-11-29 ("Siga sim"): botao "usar localizacao atual" so na peca, texto = nome do geocoder do sistema, guarda lat/lon. Build/TestFlight so por ordem explicita. Nunca mergear PR #6.
+Chegar perto do video de referencia do dono (itens 3D recortados em carrossel horizontal). Aprovado 2026-12-01 pelo dono: viabilidade primeiro, depois "Interface primeiro" = modo Carrossel NOVO dentro da Colecao, ao lado da grade 2x2 (toggle por icone, preferencia por aparelho). Plano aprovado: regras com testes primeiro, tela nas duas plataformas, branch recomeçada do main.
 
 ## State (verified, with evidence)
-- Fatia 5: done, CI PASS run 46203851508 (sha 0cbd026), 4 jobs SUCCESS. iOS overlay por id ja existia; Android Shelf/Pastas sobrepostas em 0cbd026.
-- Fatia 6: done, CI PASS run 46216795021 (sha 35e93cc), 4 jobs SUCCESS. Copy de privacidade atualizado em f660bf9: CI PASS run 46218422638, 4 jobs SUCCESS.
-- Merge: PR #6 open (nao mergear). Production: not confirmed.
-- QA: automated PASS (LocationFixtureTest/Tests, Room v7, SwiftData lat/lon, compile iOS+Android, emulador) · physical pending: permissão, geocoder, preenchimento, reabrir peça, migração 6→7.
+- Main `96c21e4`: fatias 5-6 + miniatura de pasta mergeadas pelo dono. Release run 46279983286 (main): iOS enviado ao TestFlight, APK release assinado gerado (tentativa 2, apos 429 do Maven Central).
+- Carrossel: CI PASS no commit `80701f4` (run 46578851160): tokens+fixtures, ios (simulador), android (testes+apk), android (emulador) — todos SUCCESS. Branch recomeçada de main. Sem prova visual (giro, escala, deslize so no aparelho).
+- PR #7 (rascunho, marcado pronto para revisao pelo dono em 2026-12-01): aberto, nao mergeado, mergeable_state clean.
+- Merge: PR #7 aberto, nao mergeado (so com ordem do dono). TestFlight/APK: build anterior (96c21e4), sem o carrossel. Novo build so com ordem do dono.
 
 ## Decisions (and why)
-- Geocoder do sistema (rede Apple/Google) escolhido pelo dono; excecao registrada em OWNER_DECISIONS 2026-11-29. Texto de privacidade novo escolhido pelo dono ("Suas peças ficam neste aparelho. Só ao usar a localização atual…").
-- Fallback sem nome do geocoder: "lat, lon" com 2 casas (LocationRules.coordinateText).
-- Digitar por cima do lugar solta as coordenadas (lat/lon = null).
-- Permissao so aproximada (Android ACCESS_COARSE_LOCATION; iOS WhenInUse). Sem Play Services.
+- Carrossel gira o RECORTE (rotationY / rotation3DEffect), nao o modelo 3D: barato e sem malha por item. Nao e escaneamento fotografico.
+- Viabilidade do 3D fotografico: iOS possivel via Object Capture (verificar `PhotogrammetrySession.isSupported`); Android sem opcao embutida/aberta achada (so servidor). Nao implementado.
+- Sem texto, imagem ou moldura tracejada do video no app (regra AGENTS.md §4).
 
 ## Files touched
-- fixtures/location.json + LocationFixtureTest.kt + LocationFixtureTests.swift — regras compartilhadas (placeName, coordinateText, validCoordinate)
-- android: LocationRules.kt, services/LocationService.kt, SavedPiece lat/lon, Room v7 + MIGRATION_6_7, DAO updateSavedPieceLocation, EditScreen botao, manifest, strings
-- ios: LocationRules.swift, Services/LocationService.swift, SavedPiece lat/lon, EditView botao, project.yml (NSLocationWhenInUseUsageDescription), Localizable.strings
+- fixtures/carousel.json + CarouselFixtureTest.kt + CarouselFixtureTests.swift — scale, opacity, yaw, progress, viewMode
+- android: domain/CarouselRules.kt, ui/components/PieceCarousel.kt, CollectionScreen.kt (toggle + menu extraido), SettingsScreen.kt (Prefs.collectionMode), strings, ic_gallery_horizontal
+- ios: Domain/CarouselRules.swift, Components/PieceCarousel.swift, Screens/CollectionView.swift, Localizable.strings, icone
+- design/icons/gallery-horizontal.svg (Lucide, ISC) + saidas geradas
 
 ## Next step (exact, first action)
-Aguardar aceite físico da fatia 6 pelo dono. Próximo passo de código só com ordem: fatia 5 restante (thumbnail no card de pasta, fixtures/folders.json) ou nova fatia.
+Aguardar ordem do dono: (a) merge do PR #7, (b) build de TestFlight/APK com o carrossel, (c) testes fisicos da fatia 5-6 e do carrossel. Sem codigo novo sem ordem.
 
 ## Risks / blocked / owner decisions needed
-- Sem SDK local: CI e a unica prova de compilacao. Permissao, geocoder e fluxo de localizacao so provaveis no aparelho.
-- Declaração de privacidade (App Store Connect e Play Console): dono faz; localização aproximada, App Functionality, opcional.
-- Thumbnail no card de pasta + `thumbnail` em fixtures/folders.json (fatia 5): implementados, aguardando CI do commit seguinte a bfeddb4. Físico: miniatura da peça mais recente aparece no card; sem foto fica o emoji.
-- App Store Connect: sem acesso nesta sessao; ajustes de permissao/privacidade (Nutrition Label, Info) la sao do dono. Nova chave de localizacao exige revisar a declaracao de privacidade.
+- Sem SDK local: CI e a unica prova de compilacao. Giro, escala, snap do pager e sentido do giro (sinal de rotationY) so provaveis no aparelho.
+- Abas "inventory/collections" e Shelf no estilo do video: fora do escopo, aguardam decisao.
+- 3D fotografico (Object Capture no iOS) aguarda decisao; Android exigiria servidor (conflita com "sem backend").
+- Privacidade (App Store Connect / Play Console): dono disse que fez; nao verificado por mim.

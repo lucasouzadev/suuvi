@@ -56,6 +56,8 @@ object Prefs {
     fun setTier(c: Context, v: String) = sp(c).edit().putString("defaultTier", v).apply()
     fun shelfMode(c: Context) = app.suuvi.domain.ShelfRules.viewMode(sp(c).getString("shelfMode", null))
     fun setShelfMode(c: Context, v: String) = sp(c).edit().putString("shelfMode", v).apply()
+    fun collectionMode(c: Context) = app.suuvi.domain.CarouselRules.viewMode(sp(c).getString("collectionMode", null))
+    fun setCollectionMode(c: Context, v: String) = sp(c).edit().putString("collectionMode", v).apply()
     fun showDaily(c: Context) = sp(c).getBoolean("showDaily", true)
     fun setShowDaily(c: Context, v: Boolean) = sp(c).edit().putBoolean("showDaily", v).apply()
     /** Visual do 3D: suave (Chaikin + bevel) ou low-poly; a escolha fica guardada. */

@@ -1,0 +1,43 @@
+{
+  "_about": "Casos compartilhados do modo Carrossel da Colecao. scale e opacity: distance e a distancia em paginas ate a peca central (0 = central), sempre usada em valor absoluto e limitada a 2; scale = max(0.45, 1 - 0.35*d), opacity = max(0.4, 1 - 0.3*d). yaw: offset em paginas com sinal (negativo = a esquerda do centro); graus = offset*50 limitado a -90..90 (central = 0). progress: posicao do central na linha de progresso = index/(count-1) limitada a 0..1; com 1 peca ou nenhuma = 0. viewMode: valor salvo no aparelho; so \"carousel\" liga o carrossel, qualquer outro valor (ou ausente) e a grade. Tolerancia 1e-9.",
+  "scale": [
+    {"name": "central", "distance": 0.0, "expect": 1.0},
+    {"name": "meia pagina", "distance": 0.5, "expect": 0.825},
+    {"name": "vizinho direito", "distance": 1.0, "expect": 0.65},
+    {"name": "vizinho esquerdo usa valor absoluto", "distance": -1.0, "expect": 0.65},
+    {"name": "duas paginas chega ao minimo", "distance": 2.0, "expect": 0.45},
+    {"name": "longe fica no minimo", "distance": 3.0, "expect": 0.45}
+  ],
+  "opacity": [
+    {"name": "central", "distance": 0.0, "expect": 1.0},
+    {"name": "meia pagina", "distance": 0.5, "expect": 0.85},
+    {"name": "vizinho", "distance": 1.0, "expect": 0.7},
+    {"name": "vizinho esquerdo usa valor absoluto", "distance": -1.0, "expect": 0.7},
+    {"name": "duas paginas chega ao minimo", "distance": 2.0, "expect": 0.4},
+    {"name": "longe fica no minimo", "distance": 3.0, "expect": 0.4}
+  ],
+  "yaw": [
+    {"name": "central nao gira", "offset": 0.0, "expect": 0.0},
+    {"name": "meia pagina", "offset": 0.5, "expect": 25.0},
+    {"name": "vizinho direito", "offset": 1.0, "expect": 50.0},
+    {"name": "vizinho esquerdo gira ao contrario", "offset": -1.0, "expect": -50.0},
+    {"name": "limite positivo", "offset": 2.0, "expect": 90.0},
+    {"name": "limite negativo", "offset": -3.0, "expect": -90.0}
+  ],
+  "progress": [
+    {"name": "primeira", "index": 0, "count": 5, "expect": 0.0},
+    {"name": "meio", "index": 2, "count": 5, "expect": 0.5},
+    {"name": "ultima", "index": 4, "count": 5, "expect": 1.0},
+    {"name": "uma peca", "index": 0, "count": 1, "expect": 0.0},
+    {"name": "nenhuma peca", "index": 0, "count": 0, "expect": 0.0},
+    {"name": "indice acima do fim", "index": 7, "count": 5, "expect": 1.0},
+    {"name": "indice negativo", "index": -1, "count": 5, "expect": 0.0},
+    {"name": "um terco", "index": 1, "count": 4, "expect": 0.3333333333333333}
+  ],
+  "viewMode": [
+    {"name": "carrossel salvo", "stored": "carousel", "expect": "carousel"},
+    {"name": "grade salva", "stored": "grid", "expect": "grid"},
+    {"name": "ausente cai na grade", "stored": "", "expect": "grid"},
+    {"name": "valor desconhecido cai na grade", "stored": "list", "expect": "grid"}
+  ]
+}

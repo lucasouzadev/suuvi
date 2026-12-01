@@ -20,6 +20,7 @@ struct CollectionView: View {
     @State private var pendingDelete: PieceItem?
     @State private var asked = false
     @State private var showProfile: Bool
+    @AppStorage("collectionMode") private var storedMode = "grid"
     @Query(sort: \SavedPiece.number) private var saved: [SavedPiece]
     @Query private var folders: [SavedFolder]
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s4),
@@ -36,12 +37,17 @@ struct CollectionView: View {
 
     private func content(_ d: CollectionDetail, stored: SavedFolder?) -> some View {
         let filled = CollectionRules.slots(count: d.pieces.count)
+        let carousel = CarouselRules.viewMode(stored: storedMode) == "carousel"
         return VStack(spacing: SuuviSpace.s4) {
             ZStack {
                 BadgeChip(letter: ShelfRules.chipLetter(d.folder.name), emoji: d.folder.emoji)
                 HStack {
                     IconButton(icon: "ic_chevron_left", label: "a11y.back") { dismiss() }
                     Spacer()
+                    IconButton(icon: carousel ? "ic_layout_grid" : "ic_gallery_horizontal",
+                               label: carousel ? "collection.mode.grid" : "collection.mode.carousel") {
+                        storedMode = carousel ? "grid" : "carousel"
+                    }
                 }
             }
             .frame(height: 52)
@@ -57,6 +63,13 @@ struct CollectionView: View {
                 Text("#\(d.folder.number)").font(.system(size: 17, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)
                 StatusMark(status: d.status)
             }
+            if carousel {
+                PieceCarousel(pieces: d.pieces, onPiece: onPiece, onAdd: onAdd) { p in
+                    Button { Haptics.play(.tap); onEdit(p) } label: { Label("piece.edit", image: "ic_pencil") }
+                    Button(role: .destructive) { Haptics.play(.destructive); pendingDelete = p } label: { Label("piece.delete", image: "ic_trash_2") }
+                }
+                .frame(maxHeight: .infinity)
+            } else {
             ScrollView {
                 VStack(spacing: SuuviSpace.s5) {
                     LazyVGrid(columns: columns, spacing: SuuviSpace.s4) {
@@ -85,6 +98,7 @@ struct CollectionView: View {
             }
             // So para o CI (-startRoute collection5): abre rolado ate o fim para mostrar a 3a linha da grade.
             .defaultScrollAnchor(UserDefaults.standard.string(forKey: "startRoute") == "collection5" ? .bottom : .top)
+            }
             ZStack {
                 AccentButton(title: "collection.add", action: Haptics.wrap(.confirm, onAdd))
                 HStack {

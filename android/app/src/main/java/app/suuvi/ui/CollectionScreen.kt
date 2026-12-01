@@ -77,6 +77,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
     val filled = CollectionRules.slots(d.pieces.size)
     var showProfile by rememberSaveable { mutableStateOf(startProfile) }
     var menuFor by remember { mutableStateOf<String?>(null) }
+    var mode by remember { mutableStateOf(Prefs.collectionMode(context)) }
     var pendingDelete by remember { mutableStateOf<PieceItem?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // So para o CI (--es route deleteask): abre o dialogo de apagar na primeira peca salva.
@@ -100,6 +101,13 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
             },
         )
     }
+    // Menu de segurar (editar/apagar), o mesmo na grade e no carrossel.
+    val pieceMenu: @Composable (PieceItem) -> Unit = { piece ->
+        androidx.compose.material3.DropdownMenu(expanded = menuFor == piece.id, onDismissRequest = { menuFor = null }) {
+            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_edit)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_pencil), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Tap); menuFor = null; onEdit(piece) })
+            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_delete)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_trash_2), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Destructive); menuFor = null; pendingDelete = piece })
+        }
+    }
     if (showProfile) CollectionProfileSheet(d, stored = stored, onDismiss = { showProfile = false }, onPiece = onPiece)
     Column(
         Modifier.fillMaxSize().background(SuuviColor.bg)
@@ -109,8 +117,17 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
     ) {
         Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
             BadgeChip(letter = ShelfRules.chipLetter(d.folder.name), emoji = d.folder.emoji)
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(R.drawable.ic_chevron_left, stringResource(R.string.a11y_back), onBack)
+                Spacer(Modifier.weight(1f))
+                val carousel = mode == "carousel"
+                IconAction(
+                    if (carousel) R.drawable.ic_layout_grid else R.drawable.ic_gallery_horizontal,
+                    stringResource(if (carousel) R.string.collection_mode_grid else R.string.collection_mode_carousel),
+                ) {
+                    mode = if (carousel) "grid" else "carousel"
+                    Prefs.setCollectionMode(context, mode)
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -124,7 +141,12 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
             StatusMark(d.status)
         }
         // Grade preguicosa: so compoe os cards visiveis, entao crescer com as pecas nao pesa.
-        LazyVerticalGrid(
+        if (mode == "carousel") {
+            app.suuvi.ui.components.PieceCarousel(
+                pieces = d.pieces, onPiece = onPiece, onAdd = onAdd, onLongPress = { menuFor = it.id },
+                modifier = Modifier.weight(1f), menu = pieceMenu,
+            )
+        } else LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(top = SuuviSpace.s2, start = SuuviSpace.s2, end = SuuviSpace.s2),
@@ -136,10 +158,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
                     val piece = d.pieces[i]
                     Box(Modifier.combinedClickable(onClick = { haptics.play(app.suuvi.design.Haptic.Tap); onPiece(piece) }, onLongClick = { if (piece.saved) { haptics.play(app.suuvi.design.Haptic.Select); menuFor = piece.id } })) {
                         PieceCard(piece, CollectionRules.tilt(i))
-                        androidx.compose.material3.DropdownMenu(expanded = menuFor == piece.id, onDismissRequest = { menuFor = null }) {
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_edit)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_pencil), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Tap); menuFor = null; onEdit(piece) })
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.piece_delete)) }, leadingIcon = { Icon(painterResource(R.drawable.ic_trash_2), null, Modifier.size(20.dp)) }, onClick = { haptics.play(app.suuvi.design.Haptic.Destructive); menuFor = null; pendingDelete = piece })
-                        }
+                        pieceMenu(piece)
                     }
                 }
                 else EmptySlot(CollectionRules.tilt(i), onAdd)
