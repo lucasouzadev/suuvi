@@ -56,7 +56,7 @@ struct SuuviApp: App {
                             CaptureView(autoSample: sample, autoBuild: SuuviApp.start == "capturebuilt", onCreate: { path.append(.edit(id, preset: false, image: $0)) })
                                 .toolbar(.hidden, for: .navigationBar)
                         case .mural:
-                            MuralView(onPiece: { path.append(.viewer($0.title, image: $0.imagePath, faces: $0.faces)) }).toolbar(.hidden, for: .navigationBar)
+                            MuralView(onPiece: { path.append(.viewer($0.title, image: $0.imagePath, faces: FaceRules.decode($0.faces))) }).toolbar(.hidden, for: .navigationBar)
                         case .settings:
                             SettingsView().toolbar(.hidden, for: .navigationBar)
                         case .folders:
