@@ -78,7 +78,7 @@ import kotlin.math.roundToInt
 
 /** Captura: ate 4 fotos (camera ou galeria) em grade inclinada; Lift recorta o objeto; depois "Criar peca". */
 @Composable
-fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: Boolean = false, autoBuild: Boolean = false) {
+fun CaptureScreen(onBack: () -> Unit, onCreate: (String?, String) -> Unit, autoSample: Boolean = false, autoBuild: Boolean = false) {
     val haptics = app.suuvi.design.rememberHaptics()
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -274,7 +274,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?) -> Unit, autoSample: B
                 onClick = {
                     haptics.play(app.suuvi.design.Haptic.Confirm)
                     when (stage) {
-                        CaptureStage.READY -> onCreate(app.suuvi.domain.FaceRules.encode(faceList()))
+                        CaptureStage.READY -> onCreate(app.suuvi.domain.FaceRules.encode(faceList()), app.suuvi.domain.FormatRules.all[formatIndex])
                         CaptureStage.BUILD -> scope.launch { build() }
                         else -> scope.launch { liftAll() }
                     }

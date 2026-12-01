@@ -73,6 +73,8 @@ data class SavedPiece(
     /** Coordenadas do botao "usar localizacao atual"; null = lugar digitado a mao. */
     val lat: Double? = null,
     val lon: Double? = null,
+    /** Formato da peca ("cutout" ou "polaroid", FormatRules); null = cutout (pecas antigas). */
+    val format: String? = null,
 )
 
 /** Pasta editavel (nome, @lugar, dia base). Uma pasta por colecao; sem linha = valores de exemplo. */

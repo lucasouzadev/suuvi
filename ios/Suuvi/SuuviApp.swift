@@ -6,7 +6,7 @@ enum Route: Hashable {
     case settings
     case capture(String, sample: Bool)
     case collection(String)
-    case edit(String, preset: Bool, auto: Bool = false, image: String? = nil)
+    case edit(String, preset: Bool, auto: Bool = false, image: String? = nil, format: String? = nil)
     case viewer(String, image: String? = nil, faces: [String] = [])
     case editPiece(String, pieceId: String)
 }
@@ -51,7 +51,7 @@ struct SuuviApp: App {
                     .navigationDestination(for: Route.self) { route in
                         switch route {
                         case .capture(let id, let sample):
-                            CaptureView(autoSample: sample, autoBuild: SuuviApp.start == "capturebuilt", onCreate: { path.append(.edit(id, preset: false, image: $0)) })
+                            CaptureView(autoSample: sample, autoBuild: SuuviApp.start == "capturebuilt", onCreate: { image, format in path.append(.edit(id, preset: false, image: image, format: format)) })
                                 .toolbar(.hidden, for: .navigationBar)
                         case .settings:
                             SettingsView().toolbar(.hidden, for: .navigationBar)
@@ -64,8 +64,8 @@ struct SuuviApp: App {
                             ViewerView(title: title, image: image, faces: faces, startLow: SuuviApp.start == "viewerlow").toolbar(.hidden, for: .navigationBar)
                         case .editPiece(let id, let pieceId):
                             EditView(folderId: id, pieceId: pieceId).toolbar(.hidden, for: .navigationBar)
-                        case .edit(let id, let preset, let auto, let image):
-                            EditView(folderId: id, preset: preset, autoCreate: auto, image: image, onFinish: { finishCreation(id) }).toolbar(.hidden, for: .navigationBar)
+                        case .edit(let id, let preset, let auto, let image, let format):
+                            EditView(folderId: id, preset: preset, autoCreate: auto, image: image, format: format, onFinish: { finishCreation(id) }).toolbar(.hidden, for: .navigationBar)
                         }
                     }
             }

@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
             var viewerImage by rememberSaveable { mutableStateOf(cutout) }
             var viewerFaces by rememberSaveable { mutableStateOf<String?>(null) }   // faces da peca (FaceRules.encode)
             var pieceImage by rememberSaveable { mutableStateOf<String?>(null) }
+            var pieceFormat by rememberSaveable { mutableStateOf<String?>(null) }
             var editingId by rememberSaveable { mutableStateOf<String?>(if (route == "editpiece") "first" else null) }
             BackHandler(enabled = screen != Screen.SHELF) {
                 screen = when (screen) {
@@ -86,10 +87,10 @@ class MainActivity : ComponentActivity() {
                     onPiece = { pieceTitle = it.title; viewerImage = it.imagePath; viewerFaces = app.suuvi.domain.FaceRules.encode(it.faces); screen = Screen.VIEWER },
                 )
                 Screen.VIEWER -> ViewerScreen(pieceTitle, viewerImage, onBack = { screen = Screen.COLLECTION }, startLow = route == "viewerlow", faces = app.suuvi.domain.FaceRules.decode(viewerFaces))
-                Screen.EDIT -> EditScreen(collectionId, preset, autoCreate = intent.getStringExtra("route") in listOf("created", "createdphoto"), image = if (intent.getStringExtra("route") == "createdphoto") "@sample" else pieceImage, pieceId = editingId, onBack = { screen = Screen.COLLECTION })
+                Screen.EDIT -> EditScreen(collectionId, preset, autoCreate = intent.getStringExtra("route") in listOf("created", "createdphoto"), image = if (intent.getStringExtra("route") == "createdphoto") "@sample" else pieceImage, pieceId = editingId, format = pieceFormat, onBack = { screen = Screen.COLLECTION })
                 Screen.CAPTURE -> CaptureScreen(
                     onBack = { screen = captureFrom },
-                    onCreate = { pieceImage = it; editingId = null; screen = Screen.EDIT },
+                    onCreate = { image, format -> pieceImage = image; pieceFormat = format; editingId = null; screen = Screen.EDIT },
                     autoSample = intent.getStringExtra("route") in listOf("capturelifted", "capturebuilt"),
                     autoBuild = intent.getStringExtra("route") == "capturebuilt",
                 )

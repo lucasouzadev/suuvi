@@ -6,7 +6,7 @@ struct CaptureView: View {
     @Environment(\.dismiss) private var dismiss
     var autoSample = false
     var autoBuild = false
-    var onCreate: (String?) -> Void = { _ in }
+    var onCreate: (String?, String) -> Void = { _, _ in }
 
     @State private var photos: [CapturedPhoto] = []
     @State private var lifting = false
@@ -125,7 +125,7 @@ struct CaptureView: View {
 
     private func ctaTapped() {
         switch stage {
-        case .ready: onCreate(FaceRules.encode(faces()))
+        case .ready: onCreate(FaceRules.encode(faces()), format)
         case .build: Task { await build() }
         default: Task { await liftAll() }
         }
