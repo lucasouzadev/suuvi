@@ -5,8 +5,9 @@ Chegar perto do video de referencia do dono (itens 3D recortados em carrossel ho
 
 ## State (verified, with evidence)
 - Main `96c21e4`: fatias 5-6 + miniatura de pasta mergeadas pelo dono. Release run 46279983286 (main): iOS enviado ao TestFlight, APK release assinado gerado (tentativa 2, apos 429 do Maven Central).
-- Carrossel: implementado na branch `claude/suuvi-ui-ux-round-3-78cvui` (recomeçada de main). Aguardando CI. Sem prova visual.
-- Merge: nenhum PR aberto. Production/TestFlight: build anterior (sem o carrossel).
+- Carrossel: CI PASS no commit `80701f4` (run 46578851160): tokens+fixtures, ios (simulador), android (testes+apk), android (emulador) — todos SUCCESS. Branch recomeçada de main. Sem prova visual (giro, escala, deslize so no aparelho).
+- PR #7 (rascunho, marcado pronto para revisao pelo dono em 2026-12-01): aberto, nao mergeado, mergeable_state clean.
+- Merge: PR #7 aberto, nao mergeado (so com ordem do dono). TestFlight/APK: build anterior (96c21e4), sem o carrossel. Novo build so com ordem do dono.
 
 ## Decisions (and why)
 - Carrossel gira o RECORTE (rotationY / rotation3DEffect), nao o modelo 3D: barato e sem malha por item. Nao e escaneamento fotografico.
@@ -20,7 +21,7 @@ Chegar perto do video de referencia do dono (itens 3D recortados em carrossel ho
 - design/icons/gallery-horizontal.svg (Lucide, ISC) + saidas geradas
 
 ## Next step (exact, first action)
-Ler o CI do commit do carrossel (`gh api repos/lucasouzadev/suuvi/commits/<sha>/check-runs`); se falhar, corrigir na mesma branch (max 2 tentativas por causa).
+Aguardar ordem do dono: (a) merge do PR #7, (b) build de TestFlight/APK com o carrossel, (c) testes fisicos da fatia 5-6 e do carrossel. Sem codigo novo sem ordem.
 
 ## Risks / blocked / owner decisions needed
 - Sem SDK local: CI e a unica prova de compilacao. Giro, escala, snap do pager e sentido do giro (sinal de rotationY) so provaveis no aparelho.
