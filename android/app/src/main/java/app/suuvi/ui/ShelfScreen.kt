@@ -47,7 +47,7 @@ import app.suuvi.ui.components.ShelfRow
 
 /** Tela inicial: cabecalho, card do dia, alternador Colecao/Recebidas, lista e rodape. */
 @Composable
-fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCreate: () -> Unit = {}, forceNoted: Boolean = false) {
+fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onMural: () -> Unit = {}, onOpen: (String) -> Unit = {}, onSettings: () -> Unit = {}, onCreate: () -> Unit = {}, forceNoted: Boolean = false) {
     var segment by remember { mutableIntStateOf(0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     var mode by remember { mutableStateOf(Prefs.shelfMode(context)) }
@@ -76,7 +76,7 @@ fun ShelfScreen(onFolders: () -> Unit = {}, onSearch: () -> Unit = {}, onOpen: (
             .padding(horizontal = SuuviSpace.s5),
         verticalArrangement = Arrangement.spacedBy(SuuviSpace.s4),
     ) {
-        HeaderBar(title = stringResource(R.string.shelf_title), onSettings = onSettings, onFolders = onFolders, onSearch = onSearch)
+        HeaderBar(title = stringResource(R.string.shelf_title), onSettings = onSettings, onFolders = onFolders, onSearch = onSearch, onMural = onMural)
         if (daily != null && Prefs.showDaily(LocalContext.current)) DailyCard(daily)
         SegmentedPill(
             options = listOf(

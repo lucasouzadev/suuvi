@@ -19,7 +19,7 @@ import app.suuvi.ui.ViewerScreen
 import app.suuvi.ui.ShelfScreen
 import kotlinx.coroutines.flow.first
 
-private enum class Screen { SHELF, FOLDERS, SEARCH, COLLECTION, EDIT, SETTINGS, CAPTURE, VIEWER }
+private enum class Screen { SHELF, FOLDERS, SEARCH, MURAL, COLLECTION, EDIT, SETTINGS, CAPTURE, VIEWER }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
                 Screen.SHELF -> ShelfScreen(
                     onFolders = { screen = Screen.FOLDERS },
                     onSearch = { screen = Screen.SEARCH },
+                    onMural = { screen = Screen.MURAL },
                     onSettings = { screen = Screen.SETTINGS },
                     onCreate = { captureFrom = Screen.SHELF; screen = Screen.CAPTURE },
                     onOpen = { collectionId = it; backTo = Screen.SHELF; screen = Screen.COLLECTION },
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
                 )
                 Screen.SETTINGS -> SettingsScreen(onBack = { screen = Screen.SHELF })
                 Screen.SEARCH -> SearchScreen(onClose = { screen = Screen.SHELF })
+                Screen.MURAL -> MuralScreen(onBack = { screen = Screen.SHELF })
             }
         }
     }

@@ -25,12 +25,14 @@ fun HeaderBar(
     onSettings: () -> Unit = {},
     onFolders: () -> Unit = {},
     onSearch: () -> Unit = {},
+    onMural: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
         Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconAction(R.drawable.ic_settings, stringResource(R.string.a11y_settings), onSettings)
+            IconAction(R.drawable.ic_layout_grid, stringResource(R.string.a11y_mural), onMural)
             Spacer(Modifier.weight(1f))
             IconAction(R.drawable.ic_folder, stringResource(R.string.a11y_folders), onFolders)
             Box(Modifier.width(1.dp).height(16.dp).background(SuuviColor.border))
