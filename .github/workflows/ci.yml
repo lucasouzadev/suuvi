@@ -35,6 +35,30 @@ jobs:
           print("fixtures ok:", len(f["cases"]))
           PY
 
+  ios-device:
+    name: ios (compilacao de aparelho, sem assinar)
+    runs-on: macos-26
+    needs: tokens
+    steps:
+      - uses: actions/checkout@v4
+      - name: XcodeGen
+        run: brew install xcodegen
+      - name: Gerar projeto
+        run: xcodegen generate --spec ios/project.yml --project ios
+      - name: Compilar para aparelho (sem certificado)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/Suuvi.xcodeproj -scheme Suuvi \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee ios-device-build.log | tail -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-device-build-log
+          path: ios-device-build.log
+
   ios:
     name: ios (simulador)
     runs-on: macos-26
