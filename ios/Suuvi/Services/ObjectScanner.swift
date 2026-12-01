@@ -1,5 +1,4 @@
 import Foundation
-import RealityKit
 import UIKit
 
 /// Resultado de um escaneamento: o modelo e o que foi medido para decidir se vale levar ao produto.
@@ -18,6 +17,35 @@ enum ScanStage: Equatable {
     case failed(String)
 }
 
+/// Identificador do aparelho (ex.: iPhone16,1), para saber onde funcionou.
+enum ObjectScannerDevice {
+    static var id: String {
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+}
+
+#if targetEnvironment(simulator)
+/// Simulador: o Object Capture nao existe no SDK do simulador, entao so ha a versao "nao suportado".
+/// Isso mantem o CI compilando; o codigo real roda em aparelho.
+@MainActor
+final class ObjectScanner: ObservableObject {
+    @Published private(set) var stage: ScanStage = .idle
+    @Published private(set) var report: ScanReport?
+
+    static var isSupported: Bool { false }
+    static var deviceId: String { ObjectScannerDevice.id }
+
+    func start() { stage = .unsupported }
+    func cancel() { stage = .idle }
+    func reset() { stage = .idle }
+}
+#else
+import RealityKit
+
 /// Teste de Object Capture (iOS 17+): captura guiada, processa no aparelho e gera um USDZ local.
 /// Nada sai do aparelho. Nao entra no fluxo de criar peca; so a tela de teste usa.
 @MainActor
@@ -31,14 +59,7 @@ final class ObjectScanner: ObservableObject {
 
     static var isSupported: Bool { ObjectCaptureSession.isSupported }
 
-    /// Identificador do aparelho (ex.: iPhone16,1), para saber onde funcionou.
-    static var deviceId: String {
-        var info = utsname()
-        uname(&info)
-        return withUnsafeBytes(of: &info.machine) { raw in
-            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
-        }
-    }
+    static var deviceId: String { ObjectScannerDevice.id }
 
     func start() {
         guard Self.isSupported else { stage = .unsupported; return }
@@ -126,3 +147,4 @@ final class ObjectScanner: ObservableObject {
         }
     }
 }
+#endif

@@ -1,6 +1,8 @@
 import QuickLook
-import RealityKit
 import SwiftUI
+#if !targetEnvironment(simulator)
+import RealityKit
+#endif
 
 /// Tela de teste do escaneamento 3D (so aparece com a chave ligada em Configuracoes).
 /// Mostra se o aparelho suporta, guia a captura, processa no aparelho e mede tempo, tamanho e fotos.
@@ -68,6 +70,9 @@ struct ScanTestView: View {
         }
     }
 
+    #if targetEnvironment(simulator)
+    private var capture: some View { EmptyView() }
+    #else
     private var capture: some View {
         VStack(spacing: SuuviSpace.s3) {
             if let session = scanner.session {
@@ -92,6 +97,7 @@ struct ScanTestView: View {
         }
         .frame(maxHeight: .infinity)
     }
+    #endif
 
     private func result(_ r: ScanReport) -> some View {
         VStack(alignment: .leading, spacing: SuuviSpace.s4) {
