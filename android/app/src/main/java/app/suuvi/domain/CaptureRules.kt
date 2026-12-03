@@ -12,7 +12,8 @@ object CaptureRules {
     const val MAX_PHOTOS = 4
     const val ALPHA_THRESHOLD = 16
 
-    fun canAdd(count: Int) = count < MAX_PHOTOS
+    /** max: fotos que o tipo de objeto aceita (KindRules.maxFaces); padrao 4. */
+    fun canAdd(count: Int, max: Int = MAX_PHOTOS) = count < max
 
     /** Estado do botao principal: sem fotos = DISABLED; recortando = LIFTING; todas recortadas = CREATE; senao LIFT. */
     fun cta(photos: Int, lifted: Int, lifting: Boolean): CtaState = when {

@@ -45,6 +45,8 @@ import app.suuvi.services.ImageStore
 @Composable
 fun FacesStrip(
     faces: List<String>, editable: Boolean,
+    /** Papel de cada casa (KindRules.roles): uma casa por face que o tipo aceita. */
+    roles: List<String> = app.suuvi.domain.KindRules.roles(null),
     onMove: (from: Int, to: Int) -> Unit, onReplace: (Int) -> Unit, onRemove: (Int) -> Unit, onAdd: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -52,9 +54,9 @@ fun FacesStrip(
     val shape = RoundedCornerShape(SuuviRadius.md)
     var menuFor by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
-        Text(stringResource(R.string.faces_title, faces.size, FaceRules.MAX), fontSize = 15.sp, color = SuuviColor.textMuted)
+        Text(stringResource(R.string.faces_title, faces.size, roles.size), fontSize = 15.sp, color = SuuviColor.textMuted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SuuviSpace.s3)) {
-            for (i in 0 until FaceRules.MAX) {
+            for (i in 0 until roles.size) {
                 val face = faces.getOrNull(i)
                 Box(Modifier.weight(1f)) {
                     val faceLabel = stringResource(R.string.faces_face, i + 1)

@@ -1,12 +1,14 @@
 import SwiftUI
 import PhotosUI
 
-/// Captura: ate 4 fotos (camera ou galeria) em grade inclinada; Lift recorta o objeto; depois "Criar peca".
+/// Captura: escolhe o tipo de objeto (KindRules), tira uma foto por face do tipo (camera ou galeria) em grade inclinada;
+/// Lift recorta o objeto; "Construir" monta o solido com todas as faces; depois "Continuar".
 struct CaptureView: View {
     @Environment(\.dismiss) private var dismiss
     var autoSample = false
     var autoBuild = false
-    var onCreate: (String?, String) -> Void = { _, _ in }
+    /// faces ("a|b"), formato da frente (FormatRules) e tipo (KindRules).
+    var onCreate: (String?, String, String) -> Void = { _, _, _ in }
 
     @State private var photos: [CapturedPhoto] = []
     @State private var lifting = false
@@ -16,9 +18,13 @@ struct CaptureView: View {
     @State private var showLibrary = false
     @State private var showCamera = false
     @State private var pick: PhotosPickerItem?
-    /// 0 = Recorte do objeto, 1 = Polaroid (FormatRules.all). Trocar de formato refaz os recortes.
-    @State private var formatIndex = 0
-    private var format: String { FormatRules.all[formatIndex] }
+    /// Opcao do seletor (KindRules.options); comeca no padrao das Configuracoes. Trocar refaz os recortes.
+    @State private var option = KindRules.option(UserDefaults.standard.string(forKey: "defaultKind"))
+    /// O solido nao saiu das fotos (frente sem recorte num tipo que exige recorte): avisa em vez de seguir.
+    @State private var buildFailed = false
+    private var kind: String { KindRules.kindOf(option: option) }
+    private var format: String { KindRules.formatOf(option: option) }
+    private var roles: [String] { KindRules.roles(kind) }
 
     private let columns = [GridItem(.flexible(), spacing: SuuviSpace.s4), GridItem(.flexible(), spacing: SuuviSpace.s4)]
     private var lifted: Int { photos.filter { $0.cutout != nil }.count }
@@ -29,30 +35,33 @@ struct CaptureView: View {
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
             BackBar(title: "capture.title", onBack: { dismiss() })
-            if stage != .ready { SegmentedPill(options: ["format.cutout", "format.polaroid"], selection: $formatIndex) }
+            if stage != .ready { KindPicker(selection: $option) }
             if stage == .ready { readyBlock } else { ScrollView {
                 VStack(spacing: SuuviSpace.s5) {
                     LazyVGrid(columns: columns, spacing: SuuviSpace.s4) {
-                        ForEach(0..<CaptureRules.maxPhotos, id: \.self) { i in
-                            if i < photos.count {
-                                PhotoCard(item: photos[i], lifting: lifting, tilt: CollectionRules.tilt(i)) { remove(i) }
-                                    // Arrastar e soltar reordena as faces (a primeira e a capa).
-                                    .draggable(String(i))
-                                    .dropDestination(for: String.self) { items, _ in
-                                        guard let from = items.first.flatMap({ Int($0) }) else { return false }
-                                        movePhoto(from: from, to: i)
-                                        return true
-                                    }
-                            } else {
-                                EmptySlot(tilt: CollectionRules.tilt(i)) { showSource = true }
+                        ForEach(0..<roles.count, id: \.self) { i in
+                            VStack(spacing: SuuviSpace.s1) {
+                                if i < photos.count {
+                                    PhotoCard(item: photos[i], lifting: lifting, tilt: CollectionRules.tilt(i)) { remove(i) }
+                                        // Arrastar e soltar reordena as faces (a primeira e a capa).
+                                        .draggable(String(i))
+                                        .dropDestination(for: String.self) { items, _ in
+                                            guard let from = items.first.flatMap({ Int($0) }) else { return false }
+                                            movePhoto(from: from, to: i)
+                                            return true
+                                        }
+                                } else {
+                                    EmptySlot(tilt: CollectionRules.tilt(i)) { showSource = true }
+                                }
+                                Text(roleLabel(roles[i])).font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
                             }
                         }
                     }
                     .padding(.top, SuuviSpace.s2)
                     .padding(.horizontal, SuuviSpace.s2)
-                    Text(photos.contains(where: { $0.failed }) ? "capture.failed" : "capture.caption")
+                    Text(captionText)
                         .font(.system(size: 15))
-                        .foregroundStyle(photos.contains(where: { $0.failed }) ? SuuviColor.danger : SuuviColor.textMuted)
+                        .foregroundStyle(photos.contains(where: { $0.failed }) || buildFailed ? SuuviColor.danger : SuuviColor.textMuted)
                         .multilineTextAlignment(.center)
                 }
             } }
@@ -67,9 +76,11 @@ struct CaptureView: View {
         }
         .photosPicker(isPresented: $showLibrary, selection: $pick, matching: .images)
         .fullScreenCover(isPresented: $showCamera) { CameraPicker { add($0) }.ignoresSafeArea() }
-        .onChange(of: formatIndex) {
+        .onChange(of: option) {
+            // Tipo com menos faces descarta as fotos que sobram (a ultima foto fica fora do molde).
+            if photos.count > roles.count { photos = Array(photos.prefix(roles.count)) }
             for i in photos.indices { photos[i].cutout = nil; photos[i].failed = false }
-            built = false
+            built = false; buildFailed = false
         }
         .onChange(of: pick) { _, item in
             guard let item else { return }
@@ -91,7 +102,7 @@ struct CaptureView: View {
         VStack(spacing: SuuviSpace.s2) {
             HStack(spacing: SuuviSpace.s1) {
                 SuuviIcon(name: "ic_timer", size: 16)
-                Text(String(format: NSLocalizedString("capture.count", comment: ""), photos.count, CaptureRules.maxPhotos))
+                Text(String(format: NSLocalizedString("capture.count", comment: ""), photos.count, roles.count))
                     .font(.system(size: 15)).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(SuuviColor.textMuted)
@@ -125,50 +136,62 @@ struct CaptureView: View {
 
     private func ctaTapped() {
         switch stage {
-        case .ready: onCreate(FaceRules.encode(faces()), format)
+        case .ready: onCreate(FaceRules.encode(faces()), format, kind)
         case .build: Task { await build() }
         default: Task { await liftAll() }
         }
     }
 
-    /// Faces da peca (ate 4): o recorte de cada foto, ou a propria foto quando o recorte falhou.
+    /// Legenda sob a grade: erro do recorte, erro do solido, ou quais fotos o tipo pede.
+    private var captionText: String {
+        if buildFailed { return NSLocalizedString("capture.build.failed", comment: "") }
+        if photos.contains(where: { $0.failed }) { return NSLocalizedString("capture.failed", comment: "") }
+        if roles.count == 1 { return NSLocalizedString("capture.caption.single", comment: "") }
+        return String(format: NSLocalizedString("capture.caption.kind", comment: ""), roles.count, roles.map(roleLabel).joined(separator: ", "))
+    }
+
+    /// Faces da peca (uma por papel do tipo): o recorte de cada foto, ou a propria foto quando o recorte falhou.
     private func faces() -> [String] {
         FaceRules.fromCapture(
             cutouts: photos.map { $0.cutout == nil ? nil : "cutouts/" + $0.photoURL.deletingPathExtension().lastPathComponent + ".png" },
-            photos: photos.map { "photos/" + $0.photoURL.lastPathComponent })
+            photos: photos.map { "photos/" + $0.photoURL.lastPathComponent }, max: roles.count)
     }
 
-    /// Etapa "Construindo modelo": monta a malha 3D no aparelho; pronta, mostra o sucesso e a previa 3D.
+    /// Etapa "Construindo modelo": monta a malha 3D no aparelho com todas as faces e o tipo. Se nao sai solido,
+    /// avisa e fica na grade (antes seguia com uma moeda de reserva que nao era a peca).
     private func build() async {
-        guard let cover = FaceRules.cover(faces()) else { return }
+        let list = faces(), kind = self.kind
+        guard let cover = FaceRules.cover(list) else { return }
         building = true
         await Task.yield()
-        let ok = await Task.detached(priority: .userInitiated) { ShapeLoader.solid(relative: cover, smooth: true) != nil }.value
-        _ = ok   // sem recorte valido o Viewer cai na moeda de reserva: o modelo existe de qualquer forma
+        let ok = await Task.detached(priority: .userInitiated) {
+            ShapeLoader.solid(relative: cover, faces: list, kind: kind, smooth: true) != nil
+        }.value
         building = false
-        built = true
+        buildFailed = !ok
+        built = ok
     }
 
     private var readyBlock: some View {
         VStack(spacing: SuuviSpace.s4) {
-            ViewerView(title: "", image: FaceRules.cover(faces()), faces: faces(), embedded: true)
+            ViewerView(title: "", image: FaceRules.cover(faces()), faces: faces(), kind: kind, embedded: true)
             Text("capture.ready.title").font(.system(size: 20, weight: .semibold)).foregroundStyle(SuuviColor.text)
             Text(String(format: NSLocalizedString("capture.ready.body", comment: ""), faces().count)).font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted).multilineTextAlignment(.center)
         }
     }
 
     private func add(_ data: Data) {
-        guard CaptureRules.canAdd(count: photos.count),
+        guard CaptureRules.canAdd(count: photos.count, max: roles.count),
               let url = try? ImageStore.savePhoto(data),
               let img = UIImage(contentsOfFile: url.path) else { return }
         photos.append(CapturedPhoto(photoURL: url, photo: img))
-        built = false
+        built = false; buildFailed = false
     }
 
     private func remove(_ i: Int) {
         guard photos.indices.contains(i) else { return }
         photos.remove(at: i)
-        built = false
+        built = false; buildFailed = false
     }
 
     /// Reordena as fotos com a mesma regra das faces (FaceRules.move, coberta pelos fixtures).
@@ -176,14 +199,17 @@ struct CaptureView: View {
         let order = FaceRules.move(photos.indices.map { "\($0)" }, from: from, to: to).compactMap { Int($0) }
         guard order.count == photos.count, order != Array(photos.indices) else { return }
         photos = order.map { photos[$0] }
-        built = false
+        // A moldura Polaroid so vale na frente: ao mover, refaz os recortes.
+        if format == FormatRules.polaroid { for i in photos.indices { photos[i].cutout = nil; photos[i].failed = false } }
+        built = false; buildFailed = false
     }
 
     private func liftAll() async {
         lifting = true
-        let isPolaroid = format == FormatRules.polaroid
+        let polaroidFront = format == FormatRules.polaroid
         for i in photos.indices where photos[i].cutout == nil {
             let src = photos[i].photoURL, out = ImageStore.cutoutURL(for: src)
+            let isPolaroid = polaroidFront && i == 0   // moldura so na frente; o verso e recortado
             let ok = await Task.detached(priority: .userInitiated) {
                 (try? (isPolaroid ? PolaroidComposer.compose(photo: src, to: out) : ObjectLifter.lift(photo: src, to: out))) != nil
             }.value

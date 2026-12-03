@@ -1,7 +1,8 @@
 import UIKit
 import ImageIO
+import SwiftUI
 
-/// Le a imagem guardada da peca e monta a malha 3D com ShapeRules. nil = sem recorte (foto opaca, arquivo ausente).
+/// Le as imagens guardadas da peca e monta a malha 3D com SolidPlanner (tipo de objeto + faces).
 enum ShapeLoader {
     static let maxSide = 512
 
@@ -14,55 +15,61 @@ enum ShapeLoader {
         let oy: Int
         /// Unidades da malha por celula (ShapeRules.unit): 16 suave, 1 low-poly.
         let unit: Int
-        /// Fotos do verso (4a, espelhada) e dos lados (2a esquerda, 3a direita) com o plano na malha (ViewerRules.backPlane/sidePlane).
-        var back: Skin? = nil
-        var left: Skin? = nil
-        var right: Skin? = nil
+        /// Fotos das outras faces por papel (back, left, right, top, bottom) com o plano na malha (SolidPlanner).
+        var skins: [String: Skin] = [:]
     }
 
     /// Imagem + plano [origem xyz, u xyz, v xyz] da malha onde ela e aplicada.
     struct Skin { let image: CGImage; let plane: [Double] }
 
-    static func mesh(relative: String?) -> PrismMesh? { solid(relative: relative)?.mesh }
+    static func mesh(relative: String?, kind: String? = nil) -> PrismMesh? { solid(relative: relative, kind: kind)?.mesh }
 
-    /// faces: todas as faces da peca (0 frente, 1 e 2 lados, 3 verso). Lados dao a profundidade (SolidRules.depth) e,
-    /// com o verso, as texturas das outras paredes.
-    static func solid(relative: String?, faces: [String] = [], smooth: Bool = true) -> Textured? {
-        let sides = SolidRules.sideFaces(faces)
-        guard let (cg, alpha) = pixels(relative: relative) else { return nil }
-        guard let s = ShapeRules.shape(alpha: alpha, width: cg.width, height: cg.height) else { return nil }
-        let ys = s.points.map(\.y)
-        let depth = SolidRules.depth(frontHeight: (ys.max() ?? 0) - (ys.min() ?? 0), sides: sides.compactMap(sideBox)) ?? s.depth
-        guard let mesh = smooth ? ShapeRules.solid(s.points, depth: depth) : ShapeRules.lowPoly(s.points, depth: depth)
-        else { return nil }
-        var t = Textured(mesh: mesh, image: cg, step: s.step, ox: s.ox, oy: s.oy, unit: ShapeRules.unit(smooth: smooth))
-        let xs = mesh.vertices.map { Double($0.x) }, yv = mesh.vertices.map { Double($0.y) }, zs = mesh.vertices.map { Double($0.z) }
-        guard let minX = xs.min(), let maxX = xs.max(), let minY = yv.min(), let maxY = yv.max(),
-              let minZ = zs.min(), let maxZ = zs.max() else { return t }
-        if let i = SolidRules.backIndex(count: faces.count), let (img, b) = cutout(faces[i]) {
-            t.back = Skin(image: img, plane: ViewerRules.backPlane(box: b, bounds: [minX, minY, maxX, maxY], z: maxZ))
+    /// faces: todas as faces da peca, na ordem de KindRules.roles(kind). kind nil = peca antiga (frente, lados, verso).
+    /// nil = a frente nao vira solido (sem recorte num tipo que nao aceita a foto inteira, ou arquivo ausente).
+    static func solid(relative: String?, faces: [String] = [], kind: String? = nil, smooth: Bool = true) -> Textured? {
+        let list = faces.isEmpty ? [relative].compactMap { $0 } : faces
+        guard let frontPath = relative ?? list.first, let (cg, alpha) = pixels(relative: frontPath) else { return nil }
+        var images: [CGImage?] = [cg]
+        var masks: [FaceMask?] = [FaceMask(alpha: alpha, width: cg.width, height: cg.height)]
+        for path in list.dropFirst() {
+            let p = pixels(relative: path)
+            images.append(p?.0)
+            masks.append(p.map { FaceMask(alpha: $0.1, width: $0.0.width, height: $0.0.height) })
         }
-        for (n, i) in SolidRules.sideIndices(count: faces.count).enumerated() {
-            guard let (img, b) = cutout(faces[i]) else { continue }
-            let skin = Skin(image: img, plane: ViewerRules.sidePlane(left: n == 0, box: b, yRange: [minY, maxY],
-                                                                     x: n == 0 ? minX : maxX, zRange: [minZ, maxZ]))
-            if n == 0 { t.left = skin } else { t.right = skin }
+        guard let plan = SolidPlanner.plan(kind: kind, faces: masks, smooth: smooth) else { return nil }
+        var t = Textured(mesh: plan.mesh, image: cg, step: plan.shape.step, ox: plan.shape.ox, oy: plan.shape.oy, unit: plan.unit)
+        for p in plan.planes {
+            guard p.face < images.count, let img = images[p.face] else { continue }
+            t.skins[p.role] = Skin(image: img, plane: p.plane)
+        }
+        if let b = plan.back, let img = backImage(mark: b.mark, w: b.width, h: b.height) {
+            t.skins[KindRules.back] = Skin(image: img, plane: b.plane)
         }
         return t
     }
 
-    /// Caixa [w,h] da silhueta de uma face lateral; nil = arquivo ausente ou foto sem recorte (toda opaca).
-    private static func sideBox(_ relative: String) -> [Int]? {
-        cutout(relative).map { [$0.box[2], $0.box[3]] }
-    }
-
-    /// Imagem e caixa alfa [x,y,w,h] de uma face; nil = arquivo ausente ou foto sem recorte (toda opaca).
-    private static func cutout(_ relative: String) -> (image: CGImage, box: [Int])? {
-        guard let (cg, alpha) = pixels(relative: relative),
-              let b = CaptureRules.alphaBounds(alpha: alpha, width: cg.width, height: cg.height),
-              b.w < cg.width || b.h < cg.height
+    /// Verso gerado: fundo escuro com o icone do tipo (KindRules.markShapes). Coordenadas da imagem com y para baixo.
+    static func backImage(mark: String, w: Int, h: Int) -> CGImage? {
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
-        return (cg, [b.x, b.y, b.w, b.h])
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: 1, y: -1)
+        let dark = UIColor(SuuviColor.text).cgColor, light = UIColor(SuuviColor.canvas).cgColor
+        ctx.setFillColor(dark)
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        for f in KindRules.markShapes(mark, w: w, h: h) {
+            ctx.setFillColor(f[6] == 1 ? light : dark)
+            if f[0] == 0 {
+                let r = CGFloat(f[5])
+                ctx.addPath(CGPath(roundedRect: CGRect(x: f[1], y: f[2], width: f[3], height: f[4]), cornerWidth: r, cornerHeight: r, transform: nil))
+            } else {
+                let r = CGFloat(f[5])
+                ctx.addEllipse(in: CGRect(x: CGFloat(f[1]) - r, y: CGFloat(f[2]) - r, width: 2 * r, height: 2 * r))
+            }
+            ctx.fillPath()
+        }
+        return ctx.makeImage()
     }
 
     /// Imagem reduzida (lado maximo maxSide) e o alfa de cada pixel.

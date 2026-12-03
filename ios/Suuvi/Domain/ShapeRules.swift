@@ -68,6 +68,16 @@ enum ShapeRules {
                      step: step(width: width, height: height), ox: cx, oy: cy)
     }
 
+    /// Forma da foto inteira (sem recorte): o objeto enche a foto. So para tipos que aceitam (KindRules.acceptsFullFrame).
+    static func frame(width: Int, height: Int) -> Shape? {
+        guard width > 0, height > 0 else { return nil }
+        let st = step(width: width, height: height)
+        let gw = (width + st - 1) / st, gh = (height + st - 1) / st
+        let cx = gw / 2, cy = gh / 2
+        let pts = [IPoint(x: 0, y: 0), IPoint(x: gw, y: 0), IPoint(x: gw, y: gh), IPoint(x: 0, y: gh)].map { IPoint(x: $0.x - cx, y: $0.y - cy) }
+        return Shape(points: pts, depth: max(2, (max(gw, gh) + 3) / 6), step: st, ox: cx, oy: cy)
+    }
+
     static let scale = 16
 
     /// Unidades da malha por celula da grade: 16 no solido suave (pontos x16), 1 no low-poly.

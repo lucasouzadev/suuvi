@@ -57,7 +57,6 @@ import app.suuvi.design.SuuviColor
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.CollectionDetail
 import app.suuvi.domain.PieceItem
-import app.suuvi.domain.PieceTier
 import app.suuvi.domain.SouvenirStatus
 import app.suuvi.ui.components.EmojiImage
 import kotlinx.coroutines.launch
@@ -187,20 +186,12 @@ fun CollectionProfileSheet(
                         }
                     }
                 } else {
-                    val tier = when (PieceTier.Default) {
-                        PieceTier.COIN -> R.string.tier_coin
-                        PieceTier.PIN -> R.string.tier_pin
-                        PieceTier.MAGNET -> R.string.tier_magnet
-                    }
                     val status = when (detail.status) {
                         SouvenirStatus.READY -> R.string.a11y_status_ready
                         SouvenirStatus.DRAFT -> R.string.a11y_status_draft
                         SouvenirStatus.FAILED -> R.string.a11y_status_failed
                     }
-                    ProfileRow {
-                        Text(stringResource(R.string.profile_format), Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
-                        Text(stringResource(tier), fontSize = 17.sp, color = SuuviColor.textMuted)
-                    }
+                    // "Formato: Moeda" saiu: era fixo para toda colecao. O tipo agora e de cada peca (KindRules).
                     ProfileRow {
                         Text(stringResource(R.string.profile_status), Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
                         Text(stringResource(status), fontSize = 17.sp, color = SuuviColor.textMuted)
