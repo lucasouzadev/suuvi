@@ -21,6 +21,8 @@ targets:
         CURRENT_PROJECT_VERSION: "3"
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_CFBundleIconName: AppIcon
+        # Cores do app sao fixas e claras (Tokens): sem modo escuro ate ter tokens escuros.
+        INFOPLIST_KEY_UIUserInterfaceStyle: Light
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
   SuuviTests:
     type: bundle.unit-test

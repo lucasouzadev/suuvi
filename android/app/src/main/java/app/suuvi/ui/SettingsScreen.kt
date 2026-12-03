@@ -45,7 +45,6 @@ import app.suuvi.design.SuuviRadius
 import app.suuvi.design.SuuviSpace
 import app.suuvi.domain.SettingsRules
 import app.suuvi.ui.components.BackBar
-import app.suuvi.ui.components.SegmentedPill
 
 /** Preferencias locais (nada sai do aparelho). */
 object Prefs {
@@ -54,6 +53,9 @@ object Prefs {
     fun setName(c: Context, v: String) = sp(c).edit().putString("profileName", v).apply()
     fun tier(c: Context) = sp(c).getString("defaultTier", SettingsRules.tiers[0]) ?: SettingsRules.tiers[0]
     fun setTier(c: Context, v: String) = sp(c).edit().putString("defaultTier", v).apply()
+    /** Tipo padrao da Captura (KindRules.options); vazio ou desconhecido = objeto. */
+    fun defaultKind(c: Context) = app.suuvi.domain.KindRules.option(sp(c).getString("defaultKind", null))
+    fun setDefaultKind(c: Context, v: String) = sp(c).edit().putString("defaultKind", v).apply()
     fun shelfMode(c: Context) = app.suuvi.domain.ShelfRules.viewMode(sp(c).getString("shelfMode", null))
     fun setShelfMode(c: Context, v: String) = sp(c).edit().putString("shelfMode", v).apply()
     fun collectionMode(c: Context) = app.suuvi.domain.CarouselRules.viewMode(sp(c).getString("collectionMode", null))
@@ -71,7 +73,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     val haptics = app.suuvi.design.rememberHaptics()
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(Prefs.name(ctx)) }
-    var tier by remember { mutableStateOf(Prefs.tier(ctx)) }
+    // Tipo de objeto com que a Captura abre (KindRules.options).
+    var defaultKind by remember { mutableStateOf(Prefs.defaultKind(ctx)) }
+    val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
     var showDaily by remember { mutableStateOf(Prefs.showDaily(ctx)) }
 
     Column(Modifier.fillMaxSize().background(SuuviColor.canvas).windowInsetsPadding(WindowInsets.systemBars)) {
@@ -103,14 +107,8 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
             Group(stringResource(R.string.settings_preferences)) {
                 Column(Modifier.fillMaxWidth().padding(vertical = SuuviSpace.s3), verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2)) {
-                    Text(stringResource(R.string.settings_format), fontSize = 17.sp, color = SuuviColor.text)
-                    SegmentedPill(
-                        options = listOf(
-                            stringResource(R.string.tier_coin), stringResource(R.string.tier_pin), stringResource(R.string.tier_magnet),
-                        ),
-                        selected = SettingsRules.tiers.indexOf(tier).coerceAtLeast(0),
-                        onSelect = { tier = SettingsRules.tiers[it]; Prefs.setTier(ctx, tier) },
-                    )
+                    Text(stringResource(R.string.settings_kind), fontSize = 17.sp, color = SuuviColor.text)
+                    app.suuvi.ui.components.KindPicker(defaultKind, onSelect = { defaultKind = it; Prefs.setDefaultKind(ctx, it) })
                 }
                 Divider()
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +131,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             Group(stringResource(R.string.settings_about)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.settings_version), Modifier.weight(1f), fontSize = 17.sp, color = SuuviColor.text)
-                    Text("0.1.0", fontSize = 17.sp, color = SuuviColor.textMuted)
+                    Text(version, fontSize = 17.sp, color = SuuviColor.textMuted)
                 }
                 Divider()
                 Text(stringResource(R.string.settings_credits_icons), Modifier.heightIn(min = 52.dp).wrapMid(), fontSize = 17.sp, color = SuuviColor.textMuted)

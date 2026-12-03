@@ -12,7 +12,8 @@ enum CaptureRules {
     static let maxPhotos = 4
     static let alphaThreshold: UInt8 = 16
 
-    static func canAdd(count: Int) -> Bool { count < maxPhotos }
+    /// max: fotos que o tipo de objeto aceita (KindRules.maxFaces); padrao 4.
+    static func canAdd(count: Int, max limit: Int = CaptureRules.maxPhotos) -> Bool { count < limit }
 
     /// Estado do botao principal: sem fotos = disabled; recortando = lifting; todas recortadas = create; senao lift.
     static func cta(photos: Int, lifted: Int, lifting: Bool) -> CtaState {

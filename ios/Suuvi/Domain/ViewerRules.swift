@@ -50,12 +50,23 @@ enum ViewerRules {
                     : [x, oy, zRange[0] - Double(b[0]) * sz, 0, 0, sz, 0, sy, 0]
     }
 
-    /// Regiao do triangulo para textura: tampa da frente, tampa do verso, parede esquerda/direita (normal x da malha) ou lisa.
-    static func region(tri: [Int], ring: Int, rings: Int, nx: Double) -> String {
+    /// Tampa de cima (top) ou de baixo: x ao longo da foto, z do fundo (alto da foto) para a frente; embaixo o contrario.
+    static func topPlane(top: Bool, box b: [Int], xRange: [Double], y: Double, zRange: [Double]) -> [Double] {
+        let sx = (xRange[1] - xRange[0]) / Double(b[2]), sz = (zRange[1] - zRange[0]) / Double(b[3])
+        let ox = xRange[0] - Double(b[0]) * sx
+        return top ? [ox, y, zRange[1] + Double(b[1]) * sz, sx, 0, 0, 0, 0, -sz]
+                   : [ox, y, zRange[0] - Double(b[1]) * sz, sx, 0, 0, 0, 0, sz]
+    }
+
+    /// Regiao do triangulo para textura: tampa da frente, tampa do verso, parede esquerda/direita (normal x da malha),
+    /// cima/baixo (normal y da malha, y cresce para baixo) ou lisa.
+    static func region(tri: [Int], ring: Int, rings: Int, nx: Double, ny: Double = 0) -> String {
         if tri.allSatisfy({ $0 < ring }) { return "front" }
         if tri.allSatisfy({ $0 >= (rings - 1) * ring }) { return "back" }
         if nx <= -0.5 { return "left" }
         if nx >= 0.5 { return "right" }
+        if ny <= -0.5 { return "top" }
+        if ny >= 0.5 { return "bottom" }
         return "plain"
     }
 

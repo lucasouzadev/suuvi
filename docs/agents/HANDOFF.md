@@ -1,28 +1,35 @@
-# HANDOFF — 2026-12-01 — Formato Polaroid + mural 2,5D (direcao nova do dono)
+# HANDOFF — 2026-12-03 — Rodada de correções: tipos de objeto (molde) + polimento 3D
 
 ## Goal
-Em vez de escanear objetos reais em 3D (fotogrametria descartada), o app oferece FORMATOS definidos (Moeda, Pin, Ima ja existem so como rotulo; agora Polaroid, depois quebra-cabeca, selo, ingresso) e um MURAL de memorias (parede 2,5D) para ver a colecao. Aprovado 2026-12-01 pelo dono: Polaroid primeiro; mural 2,5D; fatia 1 = formato Polaroid. Build/TestFlight e merge so por ordem explicita.
+Corrigir os defeitos levantados (build do iPhone saiu dos PRs mais recentes) e polir os modelos 3D para "construir os elementos melhores com as dimensões que temos". Pedido do dono em 2026-12-03; enquanto ele dormia: seguir só com o que é seguro e reversível, sem merge na main, sem fechar/apagar PRs ou branches, nada com custo.
 
 ## State (verified, with evidence)
-- Main `2d61e80`: carrossel da Colecao mergeado (PR #7). Release de TestFlight com o carrossel: NAO feito.
-- Branch `claude/suuvi-polaroid-format` (nova, de main; push permitido pelo dono; PR #9 em rascunho): fatia 1a (Polaroid na captura) com CI PASS em `7db2c27` (run 46695387713, 4 jobs). Fatia 1b (guardar o formato na peca) implementada, aguardando CI. Nunca compilada localmente (sem SDK).
-- PR #8 (teste de fotogrametria, branch `claude/suuvi-ui-ux-round-3-78cvui`): parado em rascunho, CI verde em `4e8fea9`, NAO mergear. Motivo: ObjectCaptureSession/View nao existem no SDK de aparelho do Xcode 26.6; a versao por fotos (PhotogrammetrySession) compila mas nunca rodou num iPhone.
-- Release de TestFlight de `4e8fea9` foi cancelado por infra (sem passos); sem build novo desde `96c21e4`.
+- Branch `claude/suuvi-fix-round`, criada de `claude/suuvi-polaroid-format` (PR #9, `33a4127`) porque as capturas do dono mostram o seletor Recorte/Polaroid, que só existe no PR #9.
+- Push: BLOCKED nesta sessão (API do GitHub e add_repo negados). Commit local + `git bundle` e patches entregues fora do repo. Ninguém abriu PR.
+- QA automatizado: testes de domínio Kotlin rodados num harness JVM próprio (domain + data, fora do Gradle do Android): PASS 80 testes, 0 falhas, incluindo `KindFixtureTest` (fixtures/kind.json). Build Android, build iOS, `KindFixtureTests.swift`, `SavedPieceFormatTests` (kind) e Robolectric: NOT RUN (sem SDK Android/Xcode aqui). CI é a primeira prova de compilação.
+- QA físico: pendente (capturar moeda, carta, Polaroid, quebra-cabeça, cubo com 6 fotos, pedra frente+verso).
+- Renders 3D antes/depois (rasterizador próprio sobre as malhas do harness): antes, moeda/quebra-cabeça/pedra usavam a foto do verso como parede lateral e carta/cubo caíam numa moeda de reserva; depois, todos com o sólido e as faces certas.
 
 ## Decisions (and why)
-- Formato = "compositor de imagem": cada formato gera um PNG com alfa (Polaroid = cartao de papel, foto quadrada, base larga) e o pipeline de recorte/contorno/extrusao atual faz o 3D. Nao mexe no visualizador.
-- Medidas da Polaroid em inteiros, fixture `fixtures/format.json` (mesmas no iOS e Android). Proporcao 57/297/20 por mil do lado.
-- Formato guardado na peca (1b): SavedPiece.format (Room v8, MIGRATION_7_8; SwiftData opcional). null = recorte (pecas antigas). Definido na Captura e gravado so na criacao; editar nao troca o formato.
+- Raiz dos defeitos: 4 faces fixas para todo objeto. Agora cada peça tem um TIPO (KindRules, iOS e Android, fixtures/kind.json): objeto (frente, verso, 2 lados), moeda/carta/quebra-cabeça (frente, verso), cubo (6). Polaroid = carta com a moldura só na frente (opção do seletor, não um tipo).
+- Sólido pelo tipo (SolidPlanner): moeda = elipse, carta/cubo = retângulo de cantos redondos, objeto/quebra-cabeça = silhueta; espessura em milésimos da frente; cada face vira textura no seu plano (verso, lados, topo, base).
+- Foto sem recorte vale para moeda, carta e cubo (o objeto enche a foto). Se o sólido não sai, a Captura avisa e o visualizador mostra aviso, em vez da moeda de reserva que escondia a falha.
+- Peça guarda o tipo: SavedPiece.kind (Room v9, MIGRATION_8_9; SwiftData opcional). null = peça antiga (frente, lados, verso).
+- Configurações: "Formato padrão" (Moeda/Pin/Ímã, sem efeito) virou "Tipo padrão" (abre a Captura). Perfil da coleção: linha fixa "Formato: Moeda" removida. Lista: nome da coleção no lugar só do @lugar e da letra do formato. Busca iOS: campo dentro da folha (a barra do sistema ficava cortada). iOS travado no modo claro (cores fixas claras quebravam no escuro).
 
-## Files touched (fatia 1a + 1b)
-- fixtures/format.json + FormatFixtureTest.kt + FormatFixtureTests.swift; Domain/FormatRules (Kotlin e Swift)
-- services/PolaroidComposer (Kotlin e Swift); CaptureScreen.kt / CaptureView.swift (seletor Recorte | Polaroid, compositor no lugar do recorte); strings en + pt-BR
-- 1b: Entities.kt/SuuviDb.kt/SuuviDatabase.kt (format, v8), MainActivity.kt + EditScreen.kt (formato da Captura ate o insert); Models.swift, SuuviApp.swift (Route.edit format), EditView.swift, CaptureView.swift; testes SavedPieceFormatTest.kt e SavedPieceFormatTests.swift
+## Files touched
+- fixtures/kind.json; Domain KindRules (novo), SolidRules (SolidPlanner/FaceMask), ShapeRules.frame, ViewerRules.topPlane/region(ny), FaceRules/CaptureRules (max) — Kotlin e Swift; testes KindFixtureTest.kt, KindFixtureTests.swift, SavedPieceFormatTest(s) (kind)
+- ShapeLoader (Kotlin e Swift): sólido pelo tipo, peles por região
+- Android: CaptureScreen, KindPicker (novo), ViewerScreen, EditScreen, SettingsScreen (Prefs.defaultKind), MainActivity, CollectionScreen, CollectionProfileSheet, ShelfRow, FacesStrip, Entities/SuuviDatabase/SuuviDb, strings en + pt-BR
+- iOS: CaptureView, KindPicker (novo), ViewerView, EditView, SettingsView, SearchView, SuuviApp, CollectionView, CollectionProfileView, ShelfRow, FacesStrip, Models, Localizable en + pt-BR, project.yml (modo claro)
 
 ## Next step (exact, first action)
-Ler o CI do PR #9 no commit da fatia 1b; se falhar, corrigir na mesma branch (max 2 tentativas por causa). Depois: mural 2,5D (so com ordem) e os outros formatos.
+Empurrar `claude/suuvi-fix-round` (ou aplicar o bundle) e abrir PR contra a base escolhida pelo dono; ler o CI e corrigir erros de compilação na mesma branch.
 
 ## Risks / blocked / owner decisions needed
-- Sem SDK local: CI e a unica prova de compilacao. Visual da Polaroid (proporcoes, cor do papel, sombra) so no aparelho.
-- Mural 2,5D, quebra-cabeca e outros formatos: ainda nao iniciados.
-- Apple: certificados de desenvolvimento chegaram ao limite uma vez (dono revogou); build de TestFlight depende disso e do runner macOS.
+- Código de UI nunca compilado (só checagem de sintaxe Kotlin); pode haver erro de tipo que só o CI mostra.
+- Dono decide: base do PR (PR #9 ou main) e merge; se SettingsRules.tiers (sem uso agora) sai do fixture.
+- Visual no aparelho: proporções da carta/moeda, cubo com 6 fotos, legibilidade dos rótulos das vagas.
+
+## Fix rounds only
+Defect class: modelo único para objetos diferentes · recorrência: sim (Polaroid com 4 vagas, cubo virando moeda) · módulo: Domain/KindRules + SolidPlanner · guarda: fixtures/kind.json nos dois lados · ledger: este arquivo.

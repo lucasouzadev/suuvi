@@ -109,4 +109,20 @@
     <string name="folder_place">Place</string>
     <string name="folder_date">Date</string>
     <string name="folder_save">Save</string>
+    <string name="kind_object">Object</string>
+    <string name="kind_coin">Coin</string>
+    <string name="kind_card">Card</string>
+    <string name="kind_polaroid">Polaroid</string>
+    <string name="kind_puzzle">Puzzle</string>
+    <string name="kind_cube">Cube</string>
+    <string name="role_front">Front</string>
+    <string name="role_back">Back</string>
+    <string name="role_left">Left</string>
+    <string name="role_right">Right</string>
+    <string name="role_top">Top</string>
+    <string name="role_bottom">Bottom</string>
+    <string name="capture_caption_kind">Up to %1$d photos: %2$s</string>
+    <string name="capture_build_failed">Couldn\'t build the 3D: the front object wasn\'t cut out. Try another front photo or another type.</string>
+    <string name="viewer_failed">Couldn\'t build the 3D for this piece. Replace the front photo in edit.</string>
+    <string name="settings_kind">Default type</string>
 </resources>

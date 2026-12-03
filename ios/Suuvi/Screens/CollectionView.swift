@@ -28,7 +28,7 @@ struct CollectionView: View {
 
     var body: some View {
         if let base = SampleData.collectionDetail(id: id) {
-            let extra = saved.filter { $0.folderId == id }.map { PieceItem(id: $0.id.uuidString, title: $0.title, emoji: $0.emoji, imagePath: $0.imagePath, saved: true, faces: FaceRules.decode($0.faces)) }
+            let extra = saved.filter { $0.folderId == id }.map { PieceItem(id: $0.id.uuidString, title: $0.title, emoji: $0.emoji, imagePath: $0.imagePath, saved: true, faces: FaceRules.decode($0.faces), kind: $0.kind) }
             let stored = folders.first { $0.id == id }
             let folder = SampleData.folders(usedBy: saved, stored: folders).first { $0.id == id } ?? base.folder
             content(CollectionDetail(folder: folder, status: base.status, pieces: base.pieces + extra), stored: stored)

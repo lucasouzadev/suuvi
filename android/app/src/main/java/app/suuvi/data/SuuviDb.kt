@@ -9,7 +9,7 @@ object SuuviDb {
 
     fun get(context: Context): SuuviDatabase = instance ?: synchronized(this) {
         instance ?: Room.databaseBuilder(context.applicationContext, SuuviDatabase::class.java, "suuvi.db")
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
             .fallbackToDestructiveMigration(true)
             .build().also { instance = it }
     }
@@ -48,5 +48,12 @@ private val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
 private val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
     override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE saved_pieces ADD COLUMN format TEXT")
+    }
+}
+
+/** 8 -> 9: tipo de objeto da peca (KindRules); pecas antigas ficam null = frente, lados, verso. */
+private val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE saved_pieces ADD COLUMN kind TEXT")
     }
 }

@@ -131,12 +131,7 @@ struct CollectionProfileView: View {
                 .buttonStyle(.plain)
             }
         } else {
-            row {
-                Text("profile.format").font(.body).foregroundStyle(SuuviColor.text)
-                Spacer()
-                Text(LocalizedStringKey(String("tier." + PieceTier.default.rawValue)))
-                    .font(.body).foregroundStyle(SuuviColor.textMuted)
-            }
+            // "Formato: Moeda" saiu: era fixo para toda colecao. O tipo agora e de cada peca (KindRules).
             row {
                 Text("profile.status").font(.body).foregroundStyle(SuuviColor.text)
                 Spacer()

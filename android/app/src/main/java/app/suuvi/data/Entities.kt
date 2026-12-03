@@ -75,6 +75,8 @@ data class SavedPiece(
     val lon: Double? = null,
     /** Formato da peca ("cutout" ou "polaroid", FormatRules); null = cutout (pecas antigas). */
     val format: String? = null,
+    /** Tipo de objeto ("object", "coin", "card", "puzzle", "cube", KindRules); null = peca antiga (frente, lados, verso). */
+    val kind: String? = null,
 )
 
 /** Pasta editavel (nome, @lugar, dia base). Uma pasta por colecao; sem linha = valores de exemplo. */

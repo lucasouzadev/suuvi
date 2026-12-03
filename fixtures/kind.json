@@ -1,0 +1,666 @@
+{
+ "_about": "Tipo de objeto (molde): papel de cada face na ordem das fotos, espessura e contorno do solido. Decisao de produto 2026-12-03 (Juice: Polaroid so tem dois lados; moeda, pedra, cristal, quebra-cabeca, cubo, carta). kind null ou desconhecido = peca antiga: frente, lado esq., lado dir., verso. depth: espessura em unidades da malha a partir da frente w x h: max(2, (base*permille + 500) div 1000), base = max(w,h) (cubo: w); permille coin 80, card 15, puzzle 80, cube 1000; object = null (silhueta lateral ou padrao). depthSides: indices das faces laterais que dao a espessura (so object e peca antiga). ellipse/roundRect: contorno com a tabela fixa 1024*cos(2*pi*k/32), divisao inteira truncada, sem pontos repetidos. solid: contorno quadrado de 20x30 celulas, espessura padrao 5 celulas; suave = unidades x16 com chanfro; low-poly = prisma em celulas. topPlane: tampa de cima/baixo do cubo, [origem xyz, u xyz, v xyz].",
+ "roles": [
+  {
+   "expect": [
+    "front",
+    "left",
+    "right",
+    "back"
+   ],
+   "kind": null
+  },
+  {
+   "expect": [
+    "front",
+    "back",
+    "left",
+    "right"
+   ],
+   "kind": "object"
+  },
+  {
+   "expect": [
+    "front",
+    "back"
+   ],
+   "kind": "coin"
+  },
+  {
+   "expect": [
+    "front",
+    "back"
+   ],
+   "kind": "card"
+  },
+  {
+   "expect": [
+    "front",
+    "back"
+   ],
+   "kind": "puzzle"
+  },
+  {
+   "expect": [
+    "front",
+    "right",
+    "back",
+    "left",
+    "top",
+    "bottom"
+   ],
+   "kind": "cube"
+  },
+  {
+   "expect": [
+    "front",
+    "left",
+    "right",
+    "back"
+   ],
+   "kind": "pin"
+  }
+ ],
+ "maxFaces": [
+  {
+   "kind": null,
+   "expect": 4
+  },
+  {
+   "kind": "object",
+   "expect": 4
+  },
+  {
+   "kind": "coin",
+   "expect": 2
+  },
+  {
+   "kind": "card",
+   "expect": 2
+  },
+  {
+   "kind": "puzzle",
+   "expect": 2
+  },
+  {
+   "kind": "cube",
+   "expect": 6
+  },
+  {
+   "kind": "pin",
+   "expect": 4
+  }
+ ],
+ "index": [
+  {
+   "kind": "object",
+   "role": "back",
+   "count": 2,
+   "expect": 1
+  },
+  {
+   "kind": null,
+   "role": "back",
+   "count": 2,
+   "expect": null
+  },
+  {
+   "kind": null,
+   "role": "back",
+   "count": 4,
+   "expect": 3
+  },
+  {
+   "kind": "cube",
+   "role": "top",
+   "count": 6,
+   "expect": 4
+  },
+  {
+   "kind": "cube",
+   "role": "top",
+   "count": 4,
+   "expect": null
+  },
+  {
+   "kind": "coin",
+   "role": "left",
+   "count": 2,
+   "expect": null
+  }
+ ],
+ "depth": [
+  {
+   "expect": 32,
+   "kind": "coin",
+   "w": 400,
+   "h": 380
+  },
+  {
+   "expect": 15,
+   "kind": "card",
+   "w": 800,
+   "h": 1000
+  },
+  {
+   "expect": 26,
+   "kind": "puzzle",
+   "w": 300,
+   "h": 320
+  },
+  {
+   "expect": 500,
+   "kind": "cube",
+   "w": 500,
+   "h": 520
+  },
+  {
+   "expect": null,
+   "kind": "object",
+   "w": 500,
+   "h": 500
+  },
+  {
+   "expect": 2,
+   "kind": "card",
+   "w": 20,
+   "h": 30
+  }
+ ],
+ "depthSides": [
+  {
+   "expect": [
+    1,
+    2
+   ],
+   "kind": null,
+   "count": 4
+  },
+  {
+   "expect": [
+    1
+   ],
+   "kind": null,
+   "count": 2
+  },
+  {
+   "expect": [],
+   "kind": "object",
+   "count": 2
+  },
+  {
+   "expect": [
+    2,
+    3
+   ],
+   "kind": "object",
+   "count": 4
+  },
+  {
+   "expect": [],
+   "kind": "coin",
+   "count": 2
+  },
+  {
+   "expect": [],
+   "kind": "cube",
+   "count": 6
+  }
+ ],
+ "ellipse": {
+  "expect": [
+   [
+    40,
+    0
+   ],
+   [
+    28,
+    21
+   ],
+   [
+    0,
+    30
+   ],
+   [
+    -28,
+    21
+   ],
+   [
+    -40,
+    0
+   ],
+   [
+    -28,
+    -21
+   ],
+   [
+    0,
+    -30
+   ],
+   [
+    28,
+    -21
+   ]
+  ],
+  "box": [
+   -40,
+   -30,
+   40,
+   30
+  ],
+  "step": 4
+ },
+ "roundRect": {
+  "expect": [
+   [
+    40,
+    22
+   ],
+   [
+    37,
+    27
+   ],
+   [
+    32,
+    30
+   ],
+   [
+    -32,
+    30
+   ],
+   [
+    -37,
+    27
+   ],
+   [
+    -40,
+    22
+   ],
+   [
+    -40,
+    -22
+   ],
+   [
+    -37,
+    -27
+   ],
+   [
+    -32,
+    -30
+   ],
+   [
+    32,
+    -30
+   ],
+   [
+    37,
+    -27
+   ],
+   [
+    40,
+    -22
+   ]
+  ],
+  "r": 8,
+  "box": [
+   -40,
+   -30,
+   40,
+   30
+  ],
+  "step": 4
+ },
+ "solid": [
+  {
+   "triangles": 252,
+   "vertices": 128,
+   "kind": "coin",
+   "volumePositive": true,
+   "bounds": [
+    -160,
+    -240,
+    0,
+    160,
+    240,
+    38
+   ],
+   "closed": true,
+   "smooth": true
+  },
+  {
+   "triangles": 28,
+   "vertices": 16,
+   "kind": "coin",
+   "volumePositive": true,
+   "bounds": [
+    -10,
+    -15,
+    0,
+    10,
+    15,
+    2
+   ],
+   "closed": true,
+   "smooth": false
+  },
+  {
+   "triangles": 284,
+   "vertices": 144,
+   "kind": "card",
+   "volumePositive": true,
+   "bounds": [
+    -160,
+    -240,
+    0,
+    160,
+    240,
+    7
+   ],
+   "closed": true,
+   "smooth": true
+  },
+  {
+   "triangles": 44,
+   "vertices": 24,
+   "kind": "card",
+   "volumePositive": true,
+   "bounds": [
+    -10,
+    -15,
+    0,
+    10,
+    15,
+    2
+   ],
+   "closed": true,
+   "smooth": false
+  },
+  {
+   "triangles": 124,
+   "vertices": 64,
+   "kind": "puzzle",
+   "volumePositive": true,
+   "bounds": [
+    -160,
+    -240,
+    0,
+    160,
+    240,
+    38
+   ],
+   "closed": true,
+   "smooth": true
+  },
+  {
+   "triangles": 12,
+   "vertices": 8,
+   "kind": "puzzle",
+   "volumePositive": true,
+   "bounds": [
+    -10,
+    -15,
+    0,
+    10,
+    15,
+    2
+   ],
+   "closed": true,
+   "smooth": false
+  },
+  {
+   "triangles": 284,
+   "vertices": 144,
+   "kind": "cube",
+   "volumePositive": true,
+   "bounds": [
+    -160,
+    -240,
+    0,
+    160,
+    240,
+    320
+   ],
+   "closed": true,
+   "smooth": true
+  },
+  {
+   "triangles": 44,
+   "vertices": 24,
+   "kind": "cube",
+   "volumePositive": true,
+   "bounds": [
+    -10,
+    -15,
+    0,
+    10,
+    15,
+    20
+   ],
+   "closed": true,
+   "smooth": false
+  }
+ ],
+ "fullFrame": [
+  {
+   "kind": "coin",
+   "expect": true
+  },
+  {
+   "kind": "card",
+   "expect": true
+  },
+  {
+   "kind": "cube",
+   "expect": true
+  },
+  {
+   "kind": "puzzle",
+   "expect": false
+  },
+  {
+   "kind": "object",
+   "expect": false
+  },
+  {
+   "kind": null,
+   "expect": false
+  }
+ ],
+ "topPlane": [
+  {
+   "top": true,
+   "box": [
+    10,
+    20,
+    100,
+    50
+   ],
+   "xRange": [
+    -160,
+    160
+   ],
+   "y": -240,
+   "zRange": [
+    0,
+    320
+   ],
+   "expect": [
+    -192,
+    -240,
+    448,
+    3.2,
+    0,
+    0,
+    0,
+    0,
+    -6.4
+   ]
+  },
+  {
+   "top": false,
+   "box": [
+    10,
+    20,
+    100,
+    50
+   ],
+   "xRange": [
+    -160,
+    160
+   ],
+   "y": 240,
+   "zRange": [
+    0,
+    320
+   ],
+   "expect": [
+    -192,
+    240,
+    -128,
+    3.2,
+    0,
+    0,
+    0,
+    0,
+    6.4
+   ]
+  }
+ ],
+ "region": [
+  {
+   "tri": [
+    0,
+    1,
+    2
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0,
+   "ny": 0,
+   "expect": "front"
+  },
+  {
+   "tri": [
+    12,
+    13,
+    25
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0,
+   "ny": -0.9,
+   "expect": "top"
+  },
+  {
+   "tri": [
+    12,
+    13,
+    25
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0,
+   "ny": 0.9,
+   "expect": "bottom"
+  },
+  {
+   "tri": [
+    12,
+    13,
+    25
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": -0.9,
+   "ny": -0.6,
+   "expect": "left"
+  },
+  {
+   "tri": [
+    12,
+    13,
+    25
+   ],
+   "ring": 10,
+   "rings": 4,
+   "nx": 0.1,
+   "ny": 0.1,
+   "expect": "plain"
+  }
+ ],
+ "options": {
+  "list": [
+   "object",
+   "coin",
+   "card",
+   "polaroid",
+   "puzzle",
+   "cube"
+  ],
+  "cases": [
+   {
+    "option": null,
+    "normalized": "object",
+    "kind": "object",
+    "format": "cutout"
+   },
+   {
+    "option": "pin",
+    "normalized": "object",
+    "kind": "object",
+    "format": "cutout"
+   },
+   {
+    "option": "coin",
+    "normalized": "coin",
+    "kind": "coin",
+    "format": "cutout"
+   },
+   {
+    "option": "polaroid",
+    "normalized": "polaroid",
+    "kind": "card",
+    "format": "polaroid"
+   },
+   {
+    "option": "card",
+    "normalized": "card",
+    "kind": "card",
+    "format": "cutout"
+   },
+   {
+    "option": "cube",
+    "normalized": "cube",
+    "kind": "cube",
+    "format": "cutout"
+   }
+  ],
+  "optionOf": [
+   {
+    "kind": "card",
+    "format": "polaroid",
+    "expect": "polaroid"
+   },
+   {
+    "kind": "card",
+    "format": "cutout",
+    "expect": "card"
+   },
+   {
+    "kind": "coin",
+    "format": "polaroid",
+    "expect": "coin"
+   },
+   {
+    "kind": null,
+    "format": "polaroid",
+    "expect": "object"
+   },
+   {
+    "kind": null,
+    "format": null,
+    "expect": "object"
+   }
+  ]
+ }
+}
