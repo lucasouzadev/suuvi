@@ -286,6 +286,7 @@ fun CaptureScreen(onBack: () -> Unit, onCreate: (String?, String, String) -> Uni
                 when {
                     buildFailed -> stringResource(R.string.capture_build_failed)
                     anyFailed -> stringResource(R.string.capture_failed)
+                    roles.size == 1 -> stringResource(R.string.capture_caption_single)
                     else -> stringResource(R.string.capture_caption_kind, roles.size, labels)
                 },
                 Modifier.fillMaxWidth(),

@@ -1,5 +1,6 @@
 import UIKit
 import ImageIO
+import SwiftUI
 
 /// Le as imagens guardadas da peca e monta a malha 3D com SolidPlanner (tipo de objeto + faces).
 enum ShapeLoader {
@@ -41,7 +42,34 @@ enum ShapeLoader {
             guard p.face < images.count, let img = images[p.face] else { continue }
             t.skins[p.role] = Skin(image: img, plane: p.plane)
         }
+        if let b = plan.back, let img = backImage(mark: b.mark, w: b.width, h: b.height) {
+            t.skins[KindRules.back] = Skin(image: img, plane: b.plane)
+        }
         return t
+    }
+
+    /// Verso gerado: fundo escuro com o icone do tipo (KindRules.markShapes). Coordenadas da imagem com y para baixo.
+    static func backImage(mark: String, w: Int, h: Int) -> CGImage? {
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: 1, y: -1)
+        let dark = UIColor(SuuviColor.text).cgColor, light = UIColor(SuuviColor.canvas).cgColor
+        ctx.setFillColor(dark)
+        ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        for f in KindRules.markShapes(mark, w: w, h: h) {
+            ctx.setFillColor(f[6] == 1 ? light : dark)
+            if f[0] == 0 {
+                let r = CGFloat(f[5])
+                ctx.addPath(CGPath(roundedRect: CGRect(x: f[1], y: f[2], width: f[3], height: f[4]), cornerWidth: r, cornerHeight: r, transform: nil))
+            } else {
+                let r = CGFloat(f[5])
+                ctx.addEllipse(in: CGRect(x: CGFloat(f[1]) - r, y: CGFloat(f[2]) - r, width: 2 * r, height: 2 * r))
+            }
+            ctx.fillPath()
+        }
+        return ctx.makeImage()
     }
 
     /// Imagem reduzida (lado maximo maxSide) e o alfa de cada pixel.

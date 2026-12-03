@@ -38,7 +38,11 @@ struct SolidPlan {
     let shape: ShapeRules.Shape
     let unit: Int
     let planes: [(role: String, face: Int, plane: [Double])]
+    var back: GeneratedBack? = nil
 }
+
+/// Verso gerado (o tipo so tem a frente): icone (KindRules.backMark), tamanho da imagem e o plano dela no verso da malha.
+struct GeneratedBack { let mark: String; let width: Int; let height: Int; let plane: [Double] }
 
 enum SolidPlanner {
     /// Caixa [x,y,w,h] do que esta recortado na face; foto toda opaca so vale se o tipo aceita a foto inteira.
@@ -80,6 +84,12 @@ enum SolidPlanner {
             }
             if let p = plane { planes.append((role, i, p)) }
         }
-        return SolidPlan(mesh: mesh, shape: s, unit: ShapeRules.unit(smooth: smooth), planes: planes)
+        var back: GeneratedBack? = nil
+        if let mark = KindRules.backMark(kind), !planes.contains(where: { $0.role == KindRules.back }) {
+            let size = KindRules.backSize(dx: Int(maxX - minX), dy: Int(maxY - minY))
+            back = GeneratedBack(mark: mark, width: size[0], height: size[1],
+                                 plane: ViewerRules.backPlane(box: [0, 0, size[0], size[1]], bounds: [minX, minY, maxX, maxY], z: maxZ))
+        }
+        return SolidPlan(mesh: mesh, shape: s, unit: ShapeRules.unit(smooth: smooth), planes: planes, back: back)
     }
 }

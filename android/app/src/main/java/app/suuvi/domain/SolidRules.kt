@@ -36,7 +36,13 @@ class FaceMask(val alpha: IntArray, val width: Int, val height: Int)
  * Plano do solido de uma peca: malha, forma da frente (mapeamento da textura) e, por papel (back, left, right, top, bottom),
  * a face que vira textura e o plano dela na malha ([origem xyz, u xyz, v xyz]).
  */
-class SolidPlan(val mesh: PrismMesh, val shape: Shape, val unit: Int, val planes: List<Pair<String, Pair<Int, DoubleArray>>>)
+class SolidPlan(
+    val mesh: PrismMesh, val shape: Shape, val unit: Int, val planes: List<Pair<String, Pair<Int, DoubleArray>>>,
+    val back: GeneratedBack? = null,
+)
+
+/** Verso gerado (o tipo so tem a frente): icone (KindRules.backMark), tamanho da imagem e o plano dela no verso da malha. */
+class GeneratedBack(val mark: String, val width: Int, val height: Int, val plane: DoubleArray)
 
 object SolidPlanner {
     /** Caixa [x,y,w,h] do que esta recortado na face; foto toda opaca so vale se o tipo aceita a foto inteira. */
@@ -82,6 +88,12 @@ object SolidPlanner {
             } ?: return@forEachIndexed
             planes.add(role to (i to plane))
         }
-        return SolidPlan(mesh, s, unit, planes)
+        val mark = KindRules.backMark(kind)
+        val back = if (mark == null || planes.any { it.first == KindRules.BACK }) null else {
+            val size = KindRules.backSize((maxX - minX).toInt(), (maxY - minY).toInt())
+            GeneratedBack(mark, size[0], size[1],
+                ViewerRules.backPlane(intArrayOf(0, 0, size[0], size[1]), doubleArrayOf(minX, minY, maxX, maxY), maxZ))
+        }
+        return SolidPlan(mesh, s, unit, planes, back)
     }
 }

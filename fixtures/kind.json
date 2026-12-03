@@ -1,5 +1,5 @@
 {
- "_about": "Tipo de objeto (molde): papel de cada face na ordem das fotos, espessura e contorno do solido. Decisao de produto 2026-12-03 (Juice: Polaroid so tem dois lados; moeda, pedra, cristal, quebra-cabeca, cubo, carta). kind null ou desconhecido = peca antiga: frente, lado esq., lado dir., verso. depth: espessura em unidades da malha a partir da frente w x h: max(2, (base*permille + 500) div 1000), base = max(w,h) (cubo: w); permille coin 80, card 15, puzzle 80, cube 1000; object = null (silhueta lateral ou padrao). depthSides: indices das faces laterais que dao a espessura (so object e peca antiga). ellipse/roundRect: contorno com a tabela fixa 1024*cos(2*pi*k/32), divisao inteira truncada, sem pontos repetidos. solid: contorno quadrado de 20x30 celulas, espessura padrao 5 celulas; suave = unidades x16 com chanfro; low-poly = prisma em celulas. topPlane: tampa de cima/baixo do cubo, [origem xyz, u xyz, v xyz].",
+ "_about": "Tipo de objeto (molde): papel de cada face na ordem das fotos, espessura e contorno do solido. Decisao de produto 2026-12-03 (Juice: Polaroid so tem dois lados; moeda, pedra, cristal, quebra-cabeca, cubo, carta). kind null ou desconhecido = peca antiga: frente, lado esq., lado dir., verso. depth: espessura em unidades da malha a partir da frente w x h: max(2, (base*permille + 500) div 1000), base = max(w,h) (cubo: w); permille coin 80, card 15, puzzle 80, cube 1000; object = null (silhueta lateral ou padrao). depthSides: indices das faces laterais que dao a espessura (so object e peca antiga). ellipse/roundRect: contorno com a tabela fixa 1024*cos(2*pi*k/32), divisao inteira truncada, sem pontos repetidos. solid: contorno quadrado de 20x30 celulas, espessura padrao 5 celulas; suave = unidades x16 com chanfro; low-poly = prisma em celulas. topPlane: tampa de cima/baixo do cubo, [origem xyz, u xyz, v xyz]. Polaroid e quebra-cabeca (decisao do Juice 2026-12-03): so a foto da frente; o verso e gerado (backMark: camera ou puzzle), fundo escuro com o icone de markShapes numa imagem backSize (lado maior 512). markShapes: [tipo 0 retangulo/1 circulo, x, y, w, h, raio, clara 1/0].",
  "roles": [
   {
    "expect": [
@@ -35,8 +35,13 @@
   },
   {
    "expect": [
-    "front",
-    "back"
+    "front"
+   ],
+   "kind": "polaroid"
+  },
+  {
+   "expect": [
+    "front"
    ],
    "kind": "puzzle"
   },
@@ -79,8 +84,12 @@
    "expect": 2
   },
   {
+   "kind": "polaroid",
+   "expect": 1
+  },
+  {
    "kind": "puzzle",
-   "expect": 2
+   "expect": 1
   },
   {
    "kind": "cube",
@@ -127,6 +136,12 @@
    "role": "left",
    "count": 2,
    "expect": null
+  },
+  {
+   "kind": "polaroid",
+   "role": "back",
+   "count": 1,
+   "expect": null
   }
  ],
  "depth": [
@@ -143,7 +158,7 @@
    "h": 1000
   },
   {
-   "expect": 26,
+   "expect": 5,
    "kind": "puzzle",
    "w": 300,
    "h": 320
@@ -165,6 +180,12 @@
    "kind": "card",
    "w": 20,
    "h": 30
+  },
+  {
+   "expect": 16,
+   "kind": "polaroid",
+   "w": 880,
+   "h": 1070
   }
  ],
  "depthSides": [
@@ -376,8 +397,8 @@
    "smooth": false
   },
   {
-   "triangles": 124,
-   "vertices": 64,
+   "triangles": 284,
+   "vertices": 144,
    "kind": "puzzle",
    "volumePositive": true,
    "bounds": [
@@ -386,14 +407,14 @@
     0,
     160,
     240,
-    38
+    7
    ],
    "closed": true,
    "smooth": true
   },
   {
-   "triangles": 12,
-   "vertices": 8,
+   "triangles": 44,
+   "vertices": 24,
    "kind": "puzzle",
    "volumePositive": true,
    "bounds": [
@@ -438,6 +459,38 @@
    ],
    "closed": true,
    "smooth": false
+  },
+  {
+   "triangles": 284,
+   "vertices": 144,
+   "kind": "polaroid",
+   "volumePositive": true,
+   "bounds": [
+    -160,
+    -240,
+    0,
+    160,
+    240,
+    7
+   ],
+   "closed": true,
+   "smooth": true
+  },
+  {
+   "triangles": 44,
+   "vertices": 24,
+   "kind": "polaroid",
+   "volumePositive": true,
+   "bounds": [
+    -10,
+    -15,
+    0,
+    10,
+    15,
+    2
+   ],
+   "closed": true,
+   "smooth": false
   }
  ],
  "fullFrame": [
@@ -454,8 +507,12 @@
    "expect": true
   },
   {
+   "kind": "polaroid",
+   "expect": true
+  },
+  {
    "kind": "puzzle",
-   "expect": false
+   "expect": true
   },
   {
    "kind": "object",
@@ -619,7 +676,7 @@
    {
     "option": "polaroid",
     "normalized": "polaroid",
-    "kind": "card",
+    "kind": "polaroid",
     "format": "polaroid"
    },
    {
@@ -636,6 +693,16 @@
    }
   ],
   "optionOf": [
+   {
+    "kind": "polaroid",
+    "format": "polaroid",
+    "expect": "polaroid"
+   },
+   {
+    "kind": "puzzle",
+    "format": "cutout",
+    "expect": "puzzle"
+   },
    {
     "kind": "card",
     "format": "polaroid",
@@ -660,6 +727,196 @@
     "kind": null,
     "format": null,
     "expect": "object"
+   }
+  ]
+ },
+ "back": {
+  "mark": [
+   {
+    "kind": "polaroid",
+    "expect": "camera"
+   },
+   {
+    "kind": "puzzle",
+    "expect": "puzzle"
+   },
+   {
+    "kind": "card",
+    "expect": null
+   },
+   {
+    "kind": "coin",
+    "expect": null
+   },
+   {
+    "kind": null,
+    "expect": null
+   }
+  ],
+  "size": [
+   {
+    "dx": 320,
+    "dy": 480,
+    "expect": [
+     341,
+     512
+    ]
+   },
+   {
+    "dx": 480,
+    "dy": 320,
+    "expect": [
+     512,
+     341
+    ]
+   },
+   {
+    "dx": 0,
+    "dy": 5,
+    "expect": [
+     512,
+     512
+    ]
+   }
+  ],
+  "shapes": [
+   {
+    "mark": "camera",
+    "w": 400,
+    "h": 400,
+    "expect": [
+     [
+      0,
+      112,
+      144,
+      176,
+      120,
+      20,
+      1
+     ],
+     [
+      0,
+      168,
+      120,
+      64,
+      32,
+      8,
+      1
+     ],
+     [
+      1,
+      200,
+      204,
+      0,
+      0,
+      40,
+      0
+     ],
+     [
+      1,
+      200,
+      204,
+      0,
+      0,
+      24,
+      1
+     ],
+     [
+      1,
+      260,
+      168,
+      0,
+      0,
+      8,
+      0
+     ]
+    ]
+   },
+   {
+    "mark": "puzzle",
+    "w": 300,
+    "h": 200,
+    "expect": [
+     [
+      0,
+      118,
+      68,
+      64,
+      64,
+      4,
+      1
+     ],
+     [
+      1,
+      150,
+      60,
+      0,
+      0,
+      14,
+      1
+     ],
+     [
+      1,
+      190,
+      100,
+      0,
+      0,
+      14,
+      1
+     ],
+     [
+      1,
+      118,
+      100,
+      0,
+      0,
+      12,
+      0
+     ],
+     [
+      1,
+      150,
+      132,
+      0,
+      0,
+      12,
+      0
+     ]
+    ]
+   },
+   {
+    "mark": null,
+    "w": 300,
+    "h": 200,
+    "expect": []
+   }
+  ],
+  "planned": [
+   {
+    "kind": "polaroid",
+    "w": 20,
+    "h": 30,
+    "mark": "camera",
+    "size": [
+     341,
+     512
+    ]
+   },
+   {
+    "kind": "puzzle",
+    "w": 20,
+    "h": 30,
+    "mark": "puzzle",
+    "size": [
+     341,
+     512
+    ]
+   },
+   {
+    "kind": "card",
+    "w": 20,
+    "h": 30,
+    "mark": null
    }
   ]
  }

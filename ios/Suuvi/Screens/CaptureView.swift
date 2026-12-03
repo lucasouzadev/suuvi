@@ -146,6 +146,7 @@ struct CaptureView: View {
     private var captionText: String {
         if buildFailed { return NSLocalizedString("capture.build.failed", comment: "") }
         if photos.contains(where: { $0.failed }) { return NSLocalizedString("capture.failed", comment: "") }
+        if roles.count == 1 { return NSLocalizedString("capture.caption.single", comment: "") }
         return String(format: NSLocalizedString("capture.caption.kind", comment: ""), roles.count, roles.map(roleLabel).joined(separator: ", "))
     }
 

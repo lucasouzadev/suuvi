@@ -118,6 +118,7 @@
 "role.top" = "Top";
 "role.bottom" = "Bottom";
 "capture.caption.kind" = "Up to %d photos: %@";
+"capture.caption.single" = "1 photo: the front. The back is made for you.";
 "capture.build.failed" = "Couldn't build the 3D: the front object wasn't cut out. Try another front photo or another type.";
 "viewer.failed" = "Couldn't build the 3D for this piece. Replace the front photo in edit.";
 "settings.kind" = "Default type";

@@ -122,6 +122,7 @@
     <string name="role_top">Top</string>
     <string name="role_bottom">Bottom</string>
     <string name="capture_caption_kind">Up to %1$d photos: %2$s</string>
+    <string name="capture_caption_single">1 photo: the front. The back is made for you.</string>
     <string name="capture_build_failed">Couldn\'t build the 3D: the front object wasn\'t cut out. Try another front photo or another type.</string>
     <string name="viewer_failed">Couldn\'t build the 3D for this piece. Replace the front photo in edit.</string>
     <string name="settings_kind">Default type</string>

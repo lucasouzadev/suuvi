@@ -20,8 +20,13 @@ final class KindFixtureTests: XCTestCase {
     private struct OptionCase: Decodable { let option: String?; let normalized: String; let kind: String; let format: String }
     private struct OptionOf: Decodable { let kind: String?; let format: String?; let expect: String }
     private struct Options: Decodable { let list: [String]; let cases: [OptionCase]; let optionOf: [OptionOf] }
+    private struct BackMark: Decodable { let kind: String?; let expect: String? }
+    private struct BackSize: Decodable { let dx: Int; let dy: Int; let expect: [Int] }
+    private struct BackShapes: Decodable { let mark: String?; let w: Int; let h: Int; let expect: [[Int]] }
+    private struct Planned: Decodable { let kind: String?; let w: Int; let h: Int; let mark: String?; let size: [Int]? }
+    private struct Back: Decodable { let mark: [BackMark]; let size: [BackSize]; let shapes: [BackShapes]; let planned: [Planned] }
     private struct Fixture: Decodable {
-        let options: Options
+        let options: Options; let back: Back
         let roles: [Roles]; let maxFaces: [MaxFaces]; let index: [Index]; let depth: [Depth]; let depthSides: [Sides]
         let fullFrame: [Full]; let ellipse: Ellipse; let roundRect: Round; let solid: [Solid]; let topPlane: [Top]; let region: [Region]
     }
@@ -85,6 +90,19 @@ final class KindFixtureTests: XCTestCase {
     func testRegion() throws {
         for c in try load().region {
             XCTAssertEqual(ViewerRules.region(tri: c.tri, ring: c.ring, rings: c.rings, nx: c.nx, ny: c.ny), c.expect)
+        }
+    }
+
+    func testBack() throws {
+        let b = try load().back
+        for c in b.mark { XCTAssertEqual(KindRules.backMark(c.kind), c.expect, "\(c.kind ?? "nil")") }
+        for c in b.size { XCTAssertEqual(KindRules.backSize(dx: c.dx, dy: c.dy), c.expect) }
+        for c in b.shapes { XCTAssertEqual(KindRules.markShapes(c.mark, w: c.w, h: c.h), c.expect, "\(c.mark ?? "nil")") }
+        for c in b.planned {
+            let mask = FaceMask(alpha: [UInt8](repeating: 255, count: c.w * c.h), width: c.w, height: c.h)
+            let plan = try XCTUnwrap(SolidPlanner.plan(kind: c.kind, faces: [mask], smooth: true))
+            XCTAssertEqual(plan.back?.mark, c.mark, "\(c.kind ?? "nil")")
+            if c.mark != nil { XCTAssertEqual(plan.back.map { [$0.width, $0.height] }, c.size) }
         }
     }
 

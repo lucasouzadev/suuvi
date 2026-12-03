@@ -2,6 +2,7 @@ import Foundation
 
 /// Tipo de objeto (molde): quantas faces a peca tem, o que cada uma e e qual solido sai delas.
 /// Moeda e carta tem 2 lados, cubo tem 6, objeto livre (pedra, cristal, caneca) ate 4.
+/// Polaroid e quebra-cabeca montado tem 1 foto (a frente): o verso e gerado, escuro com um icone (backMark).
 /// Mesmas regras no Android (KindRules.kt); fixtures/kind.json valida as duas.
 enum KindRules {
     static let object = "object"
@@ -9,24 +10,24 @@ enum KindRules {
     static let card = "card"
     static let puzzle = "puzzle"
     static let cube = "cube"
+    static let polaroid = "polaroid"
 
     /// Ordem do seletor; o primeiro e o padrao.
-    static let all = [object, coin, card, puzzle, cube]
+    static let all = [object, coin, card, polaroid, puzzle, cube]
 
-    /// Opcoes do seletor da Captura e das Configuracoes: os tipos, mais Polaroid (carta com moldura na frente).
-    static let polaroid = "polaroid"
-    static let options = [object, coin, card, polaroid, puzzle, cube]
+    /// Opcoes do seletor da Captura e das Configuracoes: os proprios tipos.
+    static let options = all
 
     /// Opcao guardada (Configuracoes): desconhecida ou vazia = objeto.
     static func option(_ stored: String?) -> String { stored.flatMap { options.contains($0) ? $0 : nil } ?? object }
 
-    /// Tipo da peca para a opcao escolhida (Polaroid e uma carta).
-    static func kindOf(option o: String?) -> String { option(o) == polaroid ? card : option(o) }
+    /// Tipo da peca para a opcao escolhida.
+    static func kindOf(option o: String?) -> String { option(o) }
 
     /// Formato da frente (FormatRules): Polaroid compoe a moldura so na frente; o resto e recorte.
     static func formatOf(option o: String?) -> String { option(o) == polaroid ? FormatRules.polaroid : FormatRules.cutout }
 
-    /// Opcao de uma peca salva (tipo + formato), para reabrir o seletor no lugar certo.
+    /// Opcao de uma peca salva (tipo + formato), para reabrir o seletor no lugar certo. Carta com moldura = Polaroid.
     static func optionOf(kind: String?, format: String?) -> String {
         normalize(kind) == card && format == FormatRules.polaroid ? polaroid : orDefault(kind)
     }
@@ -43,7 +44,8 @@ enum KindRules {
     /// Papel de cada face, na ordem em que as fotos entram. Peca antiga (sem tipo): frente, 2 lados, verso.
     static func roles(_ kind: String?) -> [String] {
         switch normalize(kind) {
-        case coin, card, puzzle: return [front, back]
+        case polaroid, puzzle: return [front]
+        case coin, card: return [front, back]
         case cube: return [front, right, back, left, top, bottom]
         case object: return [front, back, left, right]
         default: return [front, left, right, back]
@@ -58,11 +60,11 @@ enum KindRules {
         return i
     }
 
-    /// Contorno do solido: silhueta da frente, elipse (moeda) ou retangulo de cantos redondos (carta, cubo).
+    /// Contorno do solido: silhueta da frente, elipse (moeda) ou retangulo de cantos redondos (carta, Polaroid, quebra-cabeca, cubo).
     static func outline(_ kind: String?) -> String {
         switch normalize(kind) {
         case coin: return ellipse
-        case card, cube: return rect
+        case card, polaroid, puzzle, cube: return rect
         default: return trace
         }
     }
@@ -76,8 +78,7 @@ enum KindRules {
     static func depthPermille(_ kind: String?) -> Int? {
         switch normalize(kind) {
         case coin: return 80
-        case card: return 15
-        case puzzle: return 80
+        case card, polaroid, puzzle: return 15
         case cube: return 1000
         default: return nil
         }
@@ -95,8 +96,49 @@ enum KindRules {
     /// Raio dos cantos do retangulo em milesimos do menor lado.
     static func cornerPermille(_ kind: String?) -> Int { normalize(kind) == cube ? 80 : 35 }
 
-    /// Foto sem recorte (toda opaca) ainda vale: o objeto enche a foto (moeda, carta, cubo).
-    static func acceptsFullFrame(_ kind: String?) -> Bool { [coin, card, cube].contains(normalize(kind) ?? "") }
+    /// Foto sem recorte (toda opaca) ainda vale: o objeto enche a foto (moeda, carta, Polaroid, quebra-cabeca, cubo).
+    static func acceptsFullFrame(_ kind: String?) -> Bool { [coin, card, polaroid, puzzle, cube].contains(normalize(kind) ?? "") }
+
+    static let camera = "camera"
+
+    /// Icone do verso gerado (o tipo so tem a foto da frente): camera na Polaroid, peca no quebra-cabeca; nil = sem verso gerado.
+    static func backMark(_ kind: String?) -> String? {
+        switch normalize(kind) {
+        case polaroid: return camera
+        case puzzle: return puzzle
+        default: return nil
+        }
+    }
+
+    /// Lado maior da imagem do verso gerado, em pixels.
+    static let backSide = 512
+
+    /// Tamanho [w, h] da imagem do verso gerado para uma frente de dx x dy (unidades da malha): lado maior backSide.
+    static func backSize(dx: Int, dy: Int) -> [Int] {
+        guard dx > 0, dy > 0 else { return [backSide, backSide] }
+        return dx >= dy ? [backSide, max(1, (backSide * dy + dx / 2) / dx)] : [max(1, (backSide * dx + dy / 2) / dy), backSide]
+    }
+
+    /// Desenho do icone do verso numa imagem w x h, em ordem: fundo escuro, depois cada forma.
+    /// Forma = [tipo, x, y, w, h, raio, clara]: tipo 0 retangulo de cantos redondos, 1 circulo (x, y = centro; raio); clara 1 = cor clara, 0 = cor do fundo.
+    /// Medidas em centesimos do menor lado, a partir do centro, divisao inteira.
+    static func markShapes(_ mark: String?, w: Int, h: Int) -> [[Int]] {
+        let s = min(w, h), cx = w / 2, cy = h / 2
+        func u(_ k: Int) -> Int { s * k / 100 }
+        func rect(_ x: Int, _ y: Int, _ rw: Int, _ rh: Int, _ r: Int, _ light: Bool) -> [Int] {
+            [0, cx - u(x), cy - u(y), u(rw), u(rh), u(r), light ? 1 : 0]
+        }
+        func circle(_ dx: Int, _ dy: Int, _ r: Int, _ light: Bool) -> [Int] {
+            [1, cx + u(dx), cy + u(dy), 0, 0, u(r), light ? 1 : 0]
+        }
+        switch mark {
+        case camera:
+            return [rect(22, 14, 44, 30, 5, true), rect(8, 20, 16, 8, 2, true), circle(0, 1, 10, false), circle(0, 1, 6, true), circle(15, -8, 2, false)]
+        case puzzle:
+            return [rect(16, 16, 32, 32, 2, true), circle(0, -20, 7, true), circle(20, 0, 7, true), circle(-16, 0, 6, false), circle(0, 16, 6, false)]
+        default: return []
+        }
+    }
 
     /// Espessura em unidades da malha a partir da frente w x h (unidades da malha); nil = regra antiga. Minimo 2.
     static func depth(_ kind: String?, w: Int, h: Int) -> Int? {

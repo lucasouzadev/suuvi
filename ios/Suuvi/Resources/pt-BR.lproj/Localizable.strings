@@ -118,6 +118,7 @@
 "role.top" = "Topo";
 "role.bottom" = "Base";
 "capture.caption.kind" = "Até %d fotos: %@";
+"capture.caption.single" = "1 foto: a frente. O verso é gerado.";
 "capture.build.failed" = "Não deu para montar o 3D: o objeto da frente não foi recortado. Tente outra foto da frente ou outro tipo.";
 "viewer.failed" = "Não deu para montar o 3D desta peça. Troque a foto da frente na edição.";
 "settings.kind" = "Tipo padrão";

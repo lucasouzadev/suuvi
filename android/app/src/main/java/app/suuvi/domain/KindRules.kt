@@ -3,6 +3,7 @@ package app.suuvi.domain
 /**
  * Tipo de objeto (molde): quantas faces a peca tem, o que cada uma e e qual solido sai delas.
  * Moeda e carta tem 2 lados, cubo tem 6, objeto livre (pedra, cristal, caneca) ate 4.
+ * Polaroid e quebra-cabeca montado tem 1 foto (a frente): o verso e gerado, escuro com um icone (backMark).
  * Mesmas regras no iOS (KindRules.swift); fixtures/kind.json valida as duas.
  */
 object KindRules {
@@ -11,24 +12,24 @@ object KindRules {
     const val CARD = "card"
     const val PUZZLE = "puzzle"
     const val CUBE = "cube"
+    const val POLAROID = "polaroid"
 
     /** Ordem do seletor; o primeiro e o padrao. */
-    val all = listOf(OBJECT, COIN, CARD, PUZZLE, CUBE)
+    val all = listOf(OBJECT, COIN, CARD, POLAROID, PUZZLE, CUBE)
 
-    /** Opcoes do seletor da Captura e das Configuracoes: os tipos, mais Polaroid (carta com moldura na frente). */
-    const val POLAROID = "polaroid"
-    val options = listOf(OBJECT, COIN, CARD, POLAROID, PUZZLE, CUBE)
+    /** Opcoes do seletor da Captura e das Configuracoes: os proprios tipos. */
+    val options = all
 
     /** Opcao guardada (Configuracoes): desconhecida ou vazia = objeto. */
     fun option(stored: String?): String = stored?.takeIf { it in options } ?: OBJECT
 
-    /** Tipo da peca para a opcao escolhida (Polaroid e uma carta). */
-    fun kindOf(option: String?): String = if (option(option) == POLAROID) CARD else option(option)
+    /** Tipo da peca para a opcao escolhida. */
+    fun kindOf(option: String?): String = option(option)
 
     /** Formato da frente (FormatRules): Polaroid compoe a moldura so na frente; o resto e recorte. */
     fun formatOf(option: String?): String = if (option(option) == POLAROID) FormatRules.POLAROID else FormatRules.CUTOUT
 
-    /** Opcao de uma peca salva (tipo + formato), para reabrir o seletor no lugar certo. */
+    /** Opcao de uma peca salva (tipo + formato), para reabrir o seletor no lugar certo. Carta com moldura = Polaroid. */
     fun optionOf(kind: String?, format: String?): String =
         if (normalize(kind) == CARD && format == FormatRules.POLAROID) POLAROID else orDefault(kind)
 
@@ -51,7 +52,8 @@ object KindRules {
 
     /** Papel de cada face, na ordem em que as fotos entram. Peca antiga (sem tipo): frente, 2 lados, verso. */
     fun roles(kind: String?): List<String> = when (normalize(kind)) {
-        COIN, CARD, PUZZLE -> listOf(FRONT, BACK)
+        POLAROID, PUZZLE -> listOf(FRONT)
+        COIN, CARD -> listOf(FRONT, BACK)
         CUBE -> listOf(FRONT, RIGHT, BACK, LEFT, TOP, BOTTOM)
         OBJECT -> listOf(FRONT, BACK, LEFT, RIGHT)
         else -> listOf(FRONT, LEFT, RIGHT, BACK)
@@ -62,10 +64,10 @@ object KindRules {
     /** Indice de um papel entre as [count] faces que existem; null se a peca nao tem essa face. */
     fun index(kind: String?, role: String, count: Int): Int? = roles(kind).indexOf(role).takeIf { it in 0 until count }
 
-    /** Contorno do solido: silhueta da frente, elipse (moeda) ou retangulo de cantos redondos (carta, cubo). */
+    /** Contorno do solido: silhueta da frente, elipse (moeda) ou retangulo de cantos redondos (carta, Polaroid, quebra-cabeca, cubo). */
     fun outline(kind: String?): String = when (normalize(kind)) {
         COIN -> ELLIPSE
-        CARD, CUBE -> RECT
+        CARD, POLAROID, PUZZLE, CUBE -> RECT
         else -> TRACE
     }
 
@@ -76,8 +78,7 @@ object KindRules {
     /** Espessura em milesimos da maior medida da frente (cubo: da largura). null = silhueta lateral ou espessura padrao. */
     fun depthPermille(kind: String?): Int? = when (normalize(kind)) {
         COIN -> 80
-        CARD -> 15
-        PUZZLE -> 80
+        CARD, POLAROID, PUZZLE -> 15
         CUBE -> 1000
         else -> null
     }
@@ -92,8 +93,58 @@ object KindRules {
     /** Raio dos cantos do retangulo em milesimos do menor lado. */
     fun cornerPermille(kind: String?): Int = if (normalize(kind) == CUBE) 80 else 35
 
-    /** Foto sem recorte (toda opaca) ainda vale: o objeto enche a foto (moeda, carta, cubo). */
-    fun acceptsFullFrame(kind: String?): Boolean = normalize(kind) in setOf(COIN, CARD, CUBE)
+    /** Foto sem recorte (toda opaca) ainda vale: o objeto enche a foto (moeda, carta, Polaroid, quebra-cabeca, cubo). */
+    fun acceptsFullFrame(kind: String?): Boolean = normalize(kind) in setOf(COIN, CARD, POLAROID, PUZZLE, CUBE)
+
+    const val CAMERA = "camera"
+
+    /** Icone do verso gerado (o tipo so tem a foto da frente): camera na Polaroid, peca no quebra-cabeca; null = sem verso gerado. */
+    fun backMark(kind: String?): String? = when (normalize(kind)) {
+        POLAROID -> CAMERA
+        PUZZLE -> PUZZLE
+        else -> null
+    }
+
+    /** Lado maior da imagem do verso gerado, em pixels. */
+    const val BACK_SIDE = 512
+
+    /** Tamanho [w, h] da imagem do verso gerado para uma frente de [dx] x [dy] (unidades da malha): lado maior BACK_SIDE. */
+    fun backSize(dx: Int, dy: Int): IntArray {
+        if (dx <= 0 || dy <= 0) return intArrayOf(BACK_SIDE, BACK_SIDE)
+        return if (dx >= dy) intArrayOf(BACK_SIDE, maxOf(1, (BACK_SIDE * dy + dx / 2) / dx))
+        else intArrayOf(maxOf(1, (BACK_SIDE * dx + dy / 2) / dy), BACK_SIDE)
+    }
+
+    /**
+     * Desenho do icone do verso numa imagem [w] x [h], em ordem: fundo escuro, depois cada forma.
+     * Forma = [tipo, x, y, w, h, raio, clara]: tipo 0 retangulo de cantos redondos, 1 circulo (x, y = centro; raio); clara 1 = cor clara, 0 = cor do fundo.
+     * Medidas em centesimos do menor lado, a partir do centro, divisao inteira.
+     */
+    fun markShapes(mark: String?, w: Int, h: Int): List<IntArray> {
+        val s = minOf(w, h); val cx = w / 2; val cy = h / 2
+        fun u(k: Int) = s * k / 100
+        fun rect(x: Int, y: Int, rw: Int, rh: Int, r: Int, light: Boolean) =
+            intArrayOf(0, cx - u(x), cy - u(y), u(rw), u(rh), u(r), if (light) 1 else 0)
+        fun circle(dx: Int, dy: Int, r: Int, light: Boolean) =
+            intArrayOf(1, cx + u(dx), cy + u(dy), 0, 0, u(r), if (light) 1 else 0)
+        return when (mark) {
+            CAMERA -> listOf(
+                rect(22, 14, 44, 30, 5, true),
+                rect(8, 20, 16, 8, 2, true),
+                circle(0, 1, 10, false),
+                circle(0, 1, 6, true),
+                circle(15, -8, 2, false),
+            )
+            PUZZLE -> listOf(
+                rect(16, 16, 32, 32, 2, true),
+                circle(0, -20, 7, true),
+                circle(20, 0, 7, true),
+                circle(-16, 0, 6, false),
+                circle(0, 16, 6, false),
+            )
+            else -> emptyList()
+        }
+    }
 
     /** Espessura em unidades da malha a partir da frente [w] x [h] (unidades da malha); null = regra antiga. Minimo 2. */
     fun depth(kind: String?, w: Int, h: Int): Int? {

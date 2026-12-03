@@ -122,6 +122,7 @@
     <string name="role_top">Topo</string>
     <string name="role_bottom">Base</string>
     <string name="capture_caption_kind">Até %1$d fotos: %2$s</string>
+    <string name="capture_caption_single">1 foto: a frente. O verso é gerado.</string>
     <string name="capture_build_failed">Não deu para montar o 3D: o objeto da frente não foi recortado. Tente outra foto da frente ou outro tipo.</string>
     <string name="viewer_failed">Não deu para montar o 3D desta peça. Troque a foto da frente na edição.</string>
     <string name="settings_kind">Tipo padrão</string>

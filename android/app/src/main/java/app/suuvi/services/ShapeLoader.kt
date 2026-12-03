@@ -3,7 +3,13 @@ package app.suuvi.services
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.compose.ui.graphics.toArgb
+import app.suuvi.design.SuuviColor
 import app.suuvi.domain.FaceMask
+import app.suuvi.domain.KindRules
 import app.suuvi.domain.PrismMesh
 import app.suuvi.domain.SolidPlanner
 
@@ -46,7 +52,26 @@ object ShapeLoader {
             val img = images.getOrNull(fp.first) ?: continue
             skins[role] = Skin(img, fp.second)
         }
+        plan.back?.let { skins[KindRules.BACK] = Skin(backImage(it.mark, it.width, it.height), it.plane) }
         return Textured(plan.mesh, bmp, plan.shape.step, plan.shape.ox, plan.shape.oy, plan.unit, skins)
+    }
+
+    /** Verso gerado: fundo escuro com o icone do tipo (KindRules.markShapes). */
+    fun backImage(mark: String, w: Int, h: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val dark = SuuviColor.text.toArgb(); val light = SuuviColor.canvas.toArgb()
+        c.drawColor(dark)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        for (f in KindRules.markShapes(mark, w, h)) {
+            paint.color = if (f[6] == 1) light else dark
+            if (f[0] == 0) {
+                c.drawRoundRect(RectF(f[1].toFloat(), f[2].toFloat(), (f[1] + f[3]).toFloat(), (f[2] + f[4]).toFloat()), f[5].toFloat(), f[5].toFloat(), paint)
+            } else {
+                c.drawCircle(f[1].toFloat(), f[2].toFloat(), f[5].toFloat(), paint)
+            }
+        }
+        return bmp
     }
 
     /** Imagem reduzida (lado maximo MAX_SIDE) e o alfa de cada pixel. */

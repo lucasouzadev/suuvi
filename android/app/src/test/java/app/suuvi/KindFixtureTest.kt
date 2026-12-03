@@ -1,8 +1,10 @@
 package app.suuvi
 
+import app.suuvi.domain.FaceMask
 import app.suuvi.domain.IPoint
 import app.suuvi.domain.KindRules
 import app.suuvi.domain.MeshRules
+import app.suuvi.domain.SolidPlanner
 import app.suuvi.domain.ViewerRules
 import java.io.File
 import org.json.JSONArray
@@ -75,6 +77,35 @@ class KindFixtureTest {
     @Test fun region() = each("region") {
         val r = ViewerRules.region(ints(it.getJSONArray("tri")).toIntArray(), it.getInt("ring"), it.getInt("rings"), it.getDouble("nx"), it.getDouble("ny"))
         assertEquals(it.getString("expect"), r)
+    }
+
+    private fun str(c: JSONObject, key: String): String? = if (c.isNull(key)) null else c.getString(key)
+
+    @Test fun back() {
+        val b = root.getJSONObject("back")
+        val mark = b.getJSONArray("mark")
+        for (i in 0 until mark.length()) {
+            val c = mark.getJSONObject(i)
+            assertEquals("${kind(c)}", str(c, "expect"), KindRules.backMark(kind(c)))
+        }
+        val size = b.getJSONArray("size")
+        for (i in 0 until size.length()) {
+            val c = size.getJSONObject(i)
+            assertEquals(ints(c.getJSONArray("expect")), KindRules.backSize(c.getInt("dx"), c.getInt("dy")).toList())
+        }
+        val shapes = b.getJSONArray("shapes")
+        for (i in 0 until shapes.length()) {
+            val c = shapes.getJSONObject(i); val e = c.getJSONArray("expect")
+            val want = (0 until e.length()).map { ints(e.getJSONArray(it)) }
+            assertEquals("${str(c, "mark")}", want, KindRules.markShapes(str(c, "mark"), c.getInt("w"), c.getInt("h")).map { it.toList() })
+        }
+        val planned = b.getJSONArray("planned")
+        for (i in 0 until planned.length()) {
+            val c = planned.getJSONObject(i); val w = c.getInt("w"); val h = c.getInt("h")
+            val plan = SolidPlanner.plan(kind(c), listOf(FaceMask(IntArray(w * h) { 255 }, w, h)), true)!!
+            assertEquals("${kind(c)}", str(c, "mark"), plan.back?.mark)
+            if (!c.isNull("mark")) assertEquals("${kind(c)}", ints(c.getJSONArray("size")), listOf(plan.back!!.width, plan.back!!.height))
+        }
     }
 
     @Test fun options() {
