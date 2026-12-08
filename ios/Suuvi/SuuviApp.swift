@@ -9,7 +9,7 @@ enum Route: Hashable {
     case edit(String, preset: Bool, auto: Bool = false, image: String? = nil, format: String? = nil, kind: String? = nil)
     case viewer(String, image: String? = nil, faces: [String] = [], kind: String? = nil)
     case editPiece(String, pieceId: String)
-    case mural
+    case scanTest
 }
 
 @main
@@ -59,6 +59,8 @@ struct SuuviApp: App {
                             MuralView(onPiece: { path.append(.viewer($0.title, image: $0.imagePath, faces: FaceRules.decode($0.faces))) }).toolbar(.hidden, for: .navigationBar)
                         case .settings:
                             SettingsView().toolbar(.hidden, for: .navigationBar)
+                        case .scanTest:
+                            ScanTestView().toolbar(.hidden, for: .navigationBar)
                         case .folders:
                             FoldersView(onOpen: { path.append(.collection($0)) }).toolbar(.hidden, for: .navigationBar)
                         case .collection(let id):

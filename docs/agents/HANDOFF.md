@@ -1,28 +1,27 @@
-# HANDOFF — 2026-12-01 — Mural de memorias (parede 2,5D), fatia 2
+# HANDOFF — 2026-12-01 — Teste de escaneamento 3D (Object Capture, so iOS)
 
 ## Goal
-Mural: parede 2,5D com as memorias de todas as colecoes. Aprovado 2026-12-01 pelo dono ("Pode seguir", leitura: proximo passo do plano, Polaroid primeiro). Build/TestFlight e merge so por ordem explicita.
+Descobrir se da para chegar nos objetos 3D fotograficos do video de referencia do dono. Aprovado 2026-12-01 pelo dono: teste isolado so no iOS, atras de chave, sem mudar o fluxo de criar peca; PR em rascunho. Build/TestFlight so por ordem explicita. Merge so por ordem explicita.
 
 ## State (verified, with evidence)
-- Branch `claude/suuvi-mural` (de main `2d61e80`): regras + fixture + tela nas duas plataformas + entrada no cabecalho da Shelf. Aguardando CI (PR em rascunho). Nunca compilada localmente (sem SDK).
-- Polaroid: `claude/suuvi-polaroid-format` (PR #9, rascunho), CI PASS em `33a4127` (run 46700746662, tentativa 2). Nao mergeado.
-- PR #8 (fotogrametria): parado em rascunho; nao mergear.
-- Nenhum build de TestFlight desde `96c21e4` (main). O release de `4e8fea9` foi cancelado por infra.
+- Main `2d61e80`: carrossel da Colecao (PR #7) mergeado pelo dono (ordem dele) com CI verde no head `1c7a6eb`. Release anterior (APK + TestFlight) foi de `96c21e4`, SEM carrossel.
+- Teste 3D: implementado na branch `claude/suuvi-ui-ux-round-3-78cvui` (recomeçada de main), aguardando CI. Nunca rodou: Object Capture precisa de camera real, nao roda no simulador.
+- QA: automated pending (compile + ScanRulesTests no CI iOS) · physical pending (iPhone do dono via TestFlight, so com ordem de build).
 
 ## Decisions (and why)
-- Parede 2,5D: 2 colunas, cada peca inclinada como na Colecao (CollectionRules.tilt), com sombra. Sem arrastar nem giroscopio nesta fatia.
-- Layout sem posicoes guardadas: a ordem vem de createdAt (mais nova primeiro). Sem migracao nova.
-- Entrada: icone de grade no cabecalho da Shelf (ic_layout_grid, mesmo icone do modo grade da Colecao).
+- Chave "Teste de escaneamento 3D" em Configuracoes (AppStorage `scan3dTest`, desligada). Ligada, aparece a linha que abre `ScanTestView`.
+- `ObjectCaptureSession` (captura guiada) + `PhotogrammetrySession` (processa no aparelho, detalhe `.reduced`) -> USDZ em pasta temporaria; abre com QuickLook; compartilha com ShareLink. Mede tempo, tamanho, fotos e o identificador do aparelho. Nada sai do aparelho.
+- `ObjectCaptureSession.isSupported` falso -> mostra aviso e desabilita Iniciar; o fluxo de criar peca nao muda.
+- Android: sem opcao embutida/aberta achada; ficaria com servidor (conflita com "sem backend"). Fora do escopo; decisao do dono depois.
 
 ## Files touched
-- fixtures/wall.json + WallFixtureTest.kt + WallFixtureTests.swift; domain/WallRules (Kotlin e Swift)
-- android: ui/MuralScreen.kt, ui/components/HeaderBar.kt, ui/ShelfScreen.kt, MainActivity.kt (Screen.MURAL), strings
-- ios: Screens/MuralView.swift, Components/HeaderBar.swift, Screens/ShelfView.swift, SuuviApp.swift (Route.mural), strings
+- ios/Suuvi/Services/ObjectScanner.swift, Screens/ScanTestView.swift, Domain/ScanRules.swift (+ SuuviTests/ScanRulesTests.swift)
+- ios/Suuvi/Screens/SettingsView.swift (chave + linha), SuuviApp.swift (Route.scanTest), Localizable.strings en + pt-BR
 
 ## Next step (exact, first action)
-Ler o CI do PR do mural; se falhar, corrigir na mesma branch (max 2 tentativas por causa). Depois: decidir com o dono se o mural ganha arrastar/giroscopio, e os outros formatos (quebra-cabeca, selo, ingresso).
+Ler o CI do PR em rascunho; se falhar, corrigir na mesma branch (max 2 tentativas por causa). Depois aguardar ordem do dono para build/TestFlight e teste fisico.
 
 ## Risks / blocked / owner decisions needed
-- Sem SDK local: CI e a unica prova de compilacao. Visual 2,5D (sombra, inclinacao) so no aparelho.
-- Muitas pecas: a grade do mural nao tem paginacao; testar com dezenas de pecas.
-- Build/TestFlight: so com ordem do dono.
+- Sem SDK local: CI e a unica prova de compilacao. API de Object Capture so provavel num iPhone com GPU forte; relato de falha nos iPhone 17 Pro com iOS 26.x (post unico, nao confirmado).
+- USDZ em `.reduced`: tamanho e qualidade ainda desconhecidos; medidos pelo teste.
+- Integrar ao fluxo de criar peca e Android: nao decididos.

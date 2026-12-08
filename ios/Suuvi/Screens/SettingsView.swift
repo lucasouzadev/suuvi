@@ -7,6 +7,8 @@ struct SettingsView: View {
     /// Tipo de objeto com que a Captura abre (KindRules.options).
     @AppStorage("defaultKind") private var defaultKind = KindRules.object
     @AppStorage("showDaily") private var showDaily = true
+    /// Teste de escaneamento 3D (Object Capture): desligado por padrao; ligado, aparece a linha que abre a tela de teste.
+    @AppStorage("scan3dTest") private var scanTest = false
 
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
@@ -42,6 +44,17 @@ struct SettingsView: View {
                         Text("settings.language.value").foregroundStyle(SuuviColor.textMuted)
                     }
                 } header: { sectionTitle("settings.preferences") }
+                Section {
+                    Toggle("settings.scan", isOn: $scanTest).tint(SuuviColor.accent)
+                        .onChange(of: scanTest) { Haptics.play(.select) }
+                    if scanTest {
+                        NavigationLink(value: Route.scanTest) { Text("settings.scan.open") }
+                    }
+                } header: {
+                    sectionTitle("settings.experimental")
+                } footer: {
+                    Text("settings.scan.footer").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
+                }
                 Section {
                     HStack {
                         Text("settings.version")
