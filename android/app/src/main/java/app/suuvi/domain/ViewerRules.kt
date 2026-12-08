@@ -49,12 +49,23 @@ object ViewerRules {
         else doubleArrayOf(x, oy, zRange[0] - box[0] * sz, 0.0, 0.0, sz, 0.0, sy, 0.0)
     }
 
-    /** Regiao do triangulo para textura: tampa da frente, tampa do verso, parede esquerda/direita (normal x da malha) ou lisa. */
-    fun region(tri: IntArray, ring: Int, rings: Int, nx: Double): String = when {
+    /** Tampa de cima (top) ou de baixo: x ao longo da foto, z do fundo (alto da foto) para a frente; embaixo o contrario. */
+    fun topPlane(top: Boolean, box: IntArray, xRange: DoubleArray, y: Double, zRange: DoubleArray): DoubleArray {
+        val sx = (xRange[1] - xRange[0]) / box[2]; val sz = (zRange[1] - zRange[0]) / box[3]
+        val ox = xRange[0] - box[0] * sx
+        return if (top) doubleArrayOf(ox, y, zRange[1] + box[1] * sz, sx, 0.0, 0.0, 0.0, 0.0, -sz)
+        else doubleArrayOf(ox, y, zRange[0] - box[1] * sz, sx, 0.0, 0.0, 0.0, 0.0, sz)
+    }
+
+    /** Regiao do triangulo para textura: tampa da frente, tampa do verso, parede esquerda/direita (normal x da malha),
+     *  cima/baixo (normal y da malha, y cresce para baixo) ou lisa. */
+    fun region(tri: IntArray, ring: Int, rings: Int, nx: Double, ny: Double = 0.0): String = when {
         tri.all { it < ring } -> "front"
         tri.all { it >= (rings - 1) * ring } -> "back"
         nx <= -0.5 -> "left"
         nx >= 0.5 -> "right"
+        ny <= -0.5 -> "top"
+        ny >= 0.5 -> "bottom"
         else -> "plain"
     }
 

@@ -5,8 +5,10 @@ struct ViewerView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
     let image: String?
-    /// Todas as faces da peca (0 frente, 1 e 2 lados, 3 verso): profundidade e texturas das outras paredes.
+    /// Todas as faces da peca, na ordem de KindRules.roles(kind): profundidade e texturas das outras paredes.
     let faces: [String]
+    /// Tipo de objeto (KindRules); nil = peca antiga.
+    let kind: String?
     /// Embutido (Captura): so o canvas 3D, sem cabecalho nem dica.
     var embedded = false
     /// Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada.
@@ -26,12 +28,15 @@ struct ViewerView: View {
         let texture: ShapeLoader.Textured?
         /// Aneis de vertices da malha: 4 suave (bevel), 2 low-poly.
         let rings: Int
+        /// A peca tem foto, mas ela nao virou solido: mostra o aviso em vez de uma moeda que nao e a peca.
+        var failed = false
     }
 
-    init(title: String, image: String? = nil, faces: [String] = [], startLow: Bool = false, embedded: Bool = false) {
+    init(title: String, image: String? = nil, faces: [String] = [], kind: String? = nil, startLow: Bool = false, embedded: Bool = false) {
         self.title = title
         self.image = image
         self.faces = faces
+        self.kind = kind
         self.embedded = embedded
         let saved = UserDefaults.standard.object(forKey: "viewerSmooth") as? Bool ?? true
         _smooth = State(initialValue: startLow ? false : saved)   // startLow: so o CI
@@ -54,6 +59,12 @@ struct ViewerView: View {
             // Valores lidos aqui, no corpo: assim o SwiftUI redesenha quando o modelo fica pronto (R2.1).
             Canvas { [model, yaw, pitch, scale] ctx, size in draw(&ctx, size, model, yaw, pitch, scale) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay {
+                    if model?.failed == true {
+                        Text("viewer.failed").font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted)
+                            .multilineTextAlignment(.center).padding(SuuviSpace.s5)
+                    }
+                }
                 .background(RoundedRectangle(cornerRadius: SuuviRadius.md).fill(SuuviColor.canvas))
                 .gesture(
                     DragGesture()
@@ -76,17 +87,23 @@ struct ViewerView: View {
         .padding(.bottom, embedded ? 0 : SuuviSpace.s4)
         .background(embedded ? Color.clear : SuuviColor.bg)
         .navigationBarBackButtonHidden(true)
-        .task(id: "\(smooth)|\(image ?? "")|\(faces.joined(separator: "|"))") {
-            // Recarrega quando a imagem ou o modo mudam; a malha e montada fora da thread da interface.
-            let smooth = smooth, image = image, faces = faces
-            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, faces: faces, smooth: smooth) }.value
+        .task(id: "\(smooth)|\(kind ?? "")|\(image ?? "")|\(faces.joined(separator: "|"))") {
+            // Recarrega quando a imagem, o tipo ou o modo mudam; a malha e montada fora da thread da interface.
+            let smooth = smooth, image = image, faces = faces, kind = kind
+            model = await Task.detached(priority: .userInitiated) { ViewerView.load(image: image, faces: faces, kind: kind, smooth: smooth) }.value
         }
     }
 
-    /// Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-    private static func load(image: String?, faces: [String], smooth: Bool) -> Model {
+    /// Solido da peca pelo tipo. Peca so com emoji (sem foto) mostra a moeda de exemplo; com foto que nao virou solido,
+    /// nada de moeda: fica o aviso (a moeda parecia a peca e escondia a falha).
+    private static func load(image: String?, faces: [String], kind: String?, smooth: Bool) -> Model {
         let rings = smooth ? 4 : 2
-        let solid = ShapeLoader.solid(relative: image, faces: faces, smooth: smooth)
+        let solid = ShapeLoader.solid(relative: image, faces: faces, kind: kind, smooth: smooth)
+        let hasPhoto = image != nil || !faces.isEmpty
+        if solid == nil && hasPhoto {
+            let empty = PrismMesh(vertices: [], triangles: [])
+            return Model(mesh: empty, frame: (0, 0, 0, 1), texture: nil, rings: rings, failed: true)
+        }
         let mesh = solid?.mesh ?? SampleShape.coinMesh(smooth: smooth)
         let textured = solid.flatMap { MeshRules.frontCap($0.mesh, rings: rings).isEmpty ? nil : $0 }
         return Model(mesh: mesh, frame: ViewerRules.framing(mesh), texture: textured, rings: rings)
@@ -107,10 +124,7 @@ struct ViewerView: View {
     private func skin(_ region: String, _ tex: ShapeLoader.Textured) -> ShapeLoader.Skin? {
         switch region {
         case "front": return ShapeLoader.Skin(image: tex.image, plane: [])
-        case "back": return tex.back
-        case "left": return tex.left
-        case "right": return tex.right
-        default: return nil
+        default: return tex.skins[region]
         }
     }
 
@@ -146,7 +160,8 @@ struct ViewerView: View {
             let depth = (a.z + b.z + c.z) / 3
             if let tex = model.texture {
                 let mx = nx * cy - (-ny * sp + nz * cp) * sy                       // normal x de volta ao espaco da malha
-                let r = ViewerRules.region(tri: t, ring: ring, rings: model.rings, nx: mx)
+                let my = ny * cp + nz * sp                                         // normal y de volta ao espaco da malha
+                let r = ViewerRules.region(tri: t, ring: ring, rings: model.rings, nx: mx, ny: my)
                 if skin(r, tex) != nil {
                     var e = paths[r] ?? (Path(), 0, 0, 0)
                     for (i, idx) in t.enumerated() {

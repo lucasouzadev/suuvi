@@ -73,6 +73,16 @@ object ShapeRules {
         return Shape(pts.map { IPoint(it.x - cx, it.y - cy) }, maxOf(2, (extent + 3) / 6), step(width, height), cx, cy)
     }
 
+    /** Forma da foto inteira (sem recorte): o objeto enche a foto. So para tipos que aceitam (KindRules.acceptsFullFrame). */
+    fun frame(width: Int, height: Int): Shape? {
+        if (width <= 0 || height <= 0) return null
+        val step = step(width, height)
+        val gw = (width + step - 1) / step; val gh = (height + step - 1) / step
+        val cx = gw / 2; val cy = gh / 2
+        val pts = listOf(IPoint(0, 0), IPoint(gw, 0), IPoint(gw, gh), IPoint(0, gh)).map { IPoint(it.x - cx, it.y - cy) }
+        return Shape(pts, maxOf(2, (maxOf(gw, gh) + 3) / 6), step, cx, cy)
+    }
+
     const val SCALE = 16
 
     /** Unidades da malha por celula da grade: 16 no solido suave (pontos x16), 1 no low-poly. */

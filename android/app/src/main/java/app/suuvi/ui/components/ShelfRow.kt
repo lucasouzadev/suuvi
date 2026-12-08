@@ -29,7 +29,7 @@ import app.suuvi.domain.ShelfItem
 import app.suuvi.domain.ShelfRules
 import app.suuvi.ui.BadgeChip
 
-/** Linha da lista: barra, chip letra+emoji, @lugar, letra do formato, #n e status. */
+/** Linha da lista: barra, chip letra+emoji, nome e @lugar, #n e status. */
 @Composable
 fun ShelfRow(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     Column(modifier.fillMaxWidth().clickable(onClick = app.suuvi.design.hapticAction(app.suuvi.design.Haptic.Tap, onClick))) {
@@ -40,9 +40,11 @@ fun ShelfRow(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit
         ) {
             Box(Modifier.width(2.dp).height(12.dp).background(SuuviColor.border))
             BadgeChip(letter = ShelfRules.chipLetter(item.name), emoji = item.emoji)
-            Text("@${item.place}", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text)
-            Spacer(Modifier.weight(1f))
-            Text(item.tier.name.take(1), fontSize = 13.sp, color = SuuviColor.textMuted)
+            // Nome da colecao primeiro, @lugar embaixo (antes so o lugar aparecia, e a letra "C" do formato moeda).
+            Column(Modifier.weight(1f)) {
+                Text(item.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, maxLines = 1)
+                Text("@${item.place}", fontSize = 13.sp, color = SuuviColor.textMuted, maxLines = 1)
+            }
             Text("#${item.number}", fontSize = 17.sp, color = SuuviColor.text)
             Box(Modifier.width(1.dp).height(16.dp).background(SuuviColor.border))
             StatusMark(item.status)
@@ -51,7 +53,7 @@ fun ShelfRow(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit
     }
 }
 
-/** Celula da grade: chip + status em cima, @lugar e #n embaixo, com borda. */
+/** Celula da grade: chip + status em cima, nome e #n embaixo, com borda. */
 @Composable
 fun ShelfCell(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
     val shape = RoundedCornerShape(SuuviRadius.md)
@@ -67,7 +69,7 @@ fun ShelfCell(item: ShelfItem, modifier: Modifier = Modifier, onClick: () -> Uni
             StatusMark(item.status)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("@${item.place}", Modifier.weight(1f, fill = false), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, maxLines = 1)
+            Text(item.name, Modifier.weight(1f, fill = false), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, maxLines = 1)
             Text(" #${item.number}", fontSize = 15.sp, color = SuuviColor.textMuted)
         }
     }

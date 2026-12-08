@@ -10,13 +10,14 @@ object FaceRules {
     fun decode(text: String?): List<String> = text?.split(SEP)?.filter { it.isNotEmpty() } ?: emptyList()
 
     /** Por foto: o recorte se houver, senao a propria foto. */
-    fun fromCapture(cutouts: List<String?>, photos: List<String>): List<String> =
-        photos.indices.map { cutouts.getOrNull(it) ?: photos[it] }.take(MAX)
+    fun fromCapture(cutouts: List<String?>, photos: List<String>, max: Int = MAX): List<String> =
+        photos.indices.map { cutouts.getOrNull(it) ?: photos[it] }.take(max)
 
     fun cover(faces: List<String>): String? = faces.firstOrNull()
 
-    fun add(faces: List<String>, path: String): List<String> =
-        if (path.isEmpty() || faces.size >= MAX || path in faces) faces else faces + path
+    /** max: faces que o tipo de objeto aceita (KindRules.maxFaces); padrao 4. */
+    fun add(faces: List<String>, path: String, max: Int = MAX): List<String> =
+        if (path.isEmpty() || faces.size >= max || path in faces) faces else faces + path
 
     fun remove(faces: List<String>, index: Int): List<String> =
         if (index !in faces.indices) faces else faces.filterIndexed { i, _ -> i != index }

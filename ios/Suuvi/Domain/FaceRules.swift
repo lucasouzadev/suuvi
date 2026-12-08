@@ -13,14 +13,15 @@ enum FaceRules {
     }
 
     /// Por foto: o recorte se houver, senao a propria foto.
-    static func fromCapture(cutouts: [String?], photos: [String]) -> [String] {
-        Array(photos.indices.map { i in (i < cutouts.count ? cutouts[i] : nil) ?? photos[i] }.prefix(max))
+    static func fromCapture(cutouts: [String?], photos: [String], max limit: Int = FaceRules.max) -> [String] {
+        Array(photos.indices.map { i in (i < cutouts.count ? cutouts[i] : nil) ?? photos[i] }.prefix(limit))
     }
 
     static func cover(_ faces: [String]) -> String? { faces.first }
 
-    static func add(_ faces: [String], path: String) -> [String] {
-        path.isEmpty || faces.count >= max || faces.contains(path) ? faces : faces + [path]
+    /// max: faces que o tipo de objeto aceita (KindRules.maxFaces); padrao 4.
+    static func add(_ faces: [String], path: String, max limit: Int = FaceRules.max) -> [String] {
+        path.isEmpty || faces.count >= limit || faces.contains(path) ? faces : faces + [path]
     }
 
     static func remove(_ faces: [String], index: Int) -> [String] {

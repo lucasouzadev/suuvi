@@ -7,9 +7,14 @@ struct EditView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query private var allSaved: [SavedPiece]
+    @Query private var savedFolders: [SavedFolder]
     let folderId: String
     private let autoCreate: Bool
     private let image: String?
+    /// Formato escolhido na Captura ("cutout" ou "polaroid"); gravado na peca nova.
+    private let format: String?
+    /// Tipo de objeto escolhido na Captura (KindRules); na edicao vem da peca salva. Limita quantas faces cabem.
+    @State private var kind: String?
     /// Edicao de peca ja salva (id do SavedPiece; "first" = primeira da colecao, so CI). nil = peca nova.
     private let pieceId: String?
     @State private var loaded = false
@@ -35,7 +40,9 @@ struct EditView: View {
     /// Fim do fluxo de criacao: depois de salvar, voltar/Concluir vai para a colecao, nao para a captura (R2.4).
     private let onFinish: (() -> Void)?
 
-    init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, pieceId: String? = nil, onFinish: (() -> Void)? = nil) {
+    init(folderId: String, preset: Bool = false, autoCreate: Bool = false, image: String? = nil, format: String? = nil, kind: String? = nil, pieceId: String? = nil, onFinish: (() -> Void)? = nil) {
+        self.format = format
+        _kind = State(initialValue: kind)
         self.folderId = folderId
         self.onFinish = onFinish
         self.pieceId = pieceId
@@ -60,6 +67,7 @@ struct EditView: View {
         guard pieceId != nil, !loaded, let p = editing else { return }
         title = p.title; place = p.place; placeFromLocation = p.place; lat = p.lat; lon = p.lon; tag = p.tag ?? ""; note = p.note ?? ""
         facesText = p.faces ?? p.imagePath
+        kind = p.kind
         originalFaces = FaceRules.decode(facesText)
         shownImage = FaceRules.cover(originalFaces)
         loaded = true
@@ -79,7 +87,7 @@ struct EditView: View {
         let ok = await Task.detached(priority: .userInitiated) { (try? ObjectLifter.lift(photo: url, to: out)) != nil }.value
         let rel = ok ? "cutouts/" + out.lastPathComponent : "photos/" + url.lastPathComponent
         if let i = replacing { setFaces(FaceRules.replace(faces, index: i, path: rel)) }
-        else { setFaces(FaceRules.add(faces, path: rel)) }
+        else { setFaces(FaceRules.add(faces, path: rel, max: KindRules.maxFaces(kind))) }
         replacing = nil
     }
 
@@ -99,6 +107,9 @@ struct EditView: View {
             locating = false
         }
     }
+
+    /// Nome da colecao como o usuario deixou (SavedFolder); sem registro, o nome de exemplo.
+    private var folderName: String { savedFolders.first { $0.id == folderId }?.name ?? detail?.folder.name ?? "" }
 
     private var valid: Bool { EditRules.isValid(title: title, place: place) }
     private var detail: CollectionDetail? { SampleData.collectionDetail(id: folderId) }
@@ -149,7 +160,7 @@ struct EditView: View {
                         // Com foto: ela vem inteira na frente, campos embaixo ocupando a tela.
                         VStack(spacing: SuuviSpace.s7) {
                             HeroStack(image: img, behind: Array(cascade.prefix(2)))
-                            FacesStrip(faces: faces, editable: !saved,
+                            FacesStrip(faces: faces, roles: KindRules.roles(kind), editable: !saved,
                                        onMove: { setFaces(FaceRules.move(faces, from: $0, to: $1)) },
                                        onReplace: { replacing = $0; showFacePicker = true },
                                        onRemove: { setFaces(FaceRules.remove(faces, index: $0)) },
@@ -165,7 +176,7 @@ struct EditView: View {
                     if saved {
                         VStack(spacing: SuuviSpace.s2) {
                             Text("edit.saved.title").font(.system(size: 20, weight: .semibold)).foregroundStyle(SuuviColor.text)
-                            Text(String(format: NSLocalizedString("edit.saved.body", comment: ""), detail?.folder.name ?? ""))
+                            Text(String(format: NSLocalizedString("edit.saved.body", comment: ""), folderName))
                                 .font(.system(size: 17)).foregroundStyle(SuuviColor.text)
                             Text("edit.saved.hint").font(.system(size: 15)).foregroundStyle(SuuviColor.textMuted)
                         }
@@ -228,7 +239,7 @@ struct EditView: View {
         else { return }
         let list = image == "@sample" ? [ImageStore.saveSample()].compactMap { $0 } : faces   // "@sample": so o CI
         let img = FaceRules.cover(list)
-        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list), lat: lat, lon: lon))
+        context.insert(SavedPiece(folderId: folderId, number: p.number, title: p.title, place: p.place, tag: p.tag, note: p.note, imagePath: img, faces: FaceRules.encode(list), lat: lat, lon: lon, format: format, kind: kind))
         setFaces(list)
         PieceStore.setIssued(p.number, folder: folderId)
         try? context.save()

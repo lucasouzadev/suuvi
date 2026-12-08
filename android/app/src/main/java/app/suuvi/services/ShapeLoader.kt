@@ -3,69 +3,75 @@ package app.suuvi.services
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import app.suuvi.domain.CaptureRules
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import androidx.compose.ui.graphics.toArgb
+import app.suuvi.design.SuuviColor
+import app.suuvi.domain.FaceMask
+import app.suuvi.domain.KindRules
 import app.suuvi.domain.PrismMesh
-import app.suuvi.domain.ShapeRules
-import app.suuvi.domain.SolidRules
-import app.suuvi.domain.ViewerRules
+import app.suuvi.domain.SolidPlanner
 
-/** Le a imagem guardada da peca e monta a malha 3D com ShapeRules. null = sem recorte (foto opaca, arquivo ausente). */
+/** Le as imagens guardadas da peca e monta a malha 3D com SolidPlanner (tipo de objeto + faces). */
 object ShapeLoader {
     private const val MAX_SIDE = 512
 
-    /** Malha + a propria imagem (textura da face frontal) e o mapeamento imagem -> malha (ShapeRules.Shape). */
-    /** unit: unidades da malha por celula (ShapeRules.unit): 16 suave, 1 low-poly. */
-    /** back/left/right: fotos do verso (4a, espelhada) e dos lados (2a esquerda, 3a direita) (ViewerRules.backPlane/sidePlane). */
+    /**
+     * Malha + a propria imagem (textura da face frontal) e o mapeamento imagem -> malha (ShapeRules.Shape).
+     * unit: unidades da malha por celula (ShapeRules.unit): 16 suave, 1 low-poly.
+     * skins: fotos das outras faces por papel (back, left, right, top, bottom) com o plano na malha (SolidPlanner).
+     */
     class Textured(
         val mesh: PrismMesh, val image: Bitmap, val step: Int, val ox: Int, val oy: Int, val unit: Int,
-        val back: Skin? = null, val left: Skin? = null, val right: Skin? = null,
+        val skins: Map<String, Skin> = emptyMap(),
     )
 
     /** Imagem + plano [origem xyz, u xyz, v xyz] da malha onde ela e aplicada. */
     class Skin(val image: Bitmap, val plane: DoubleArray)
 
-    fun mesh(ctx: Context, relative: String?): PrismMesh? = solid(ctx, relative)?.mesh
+    fun mesh(ctx: Context, relative: String?, kind: String? = null): PrismMesh? = solid(ctx, relative, kind = kind)?.mesh
 
     /**
-     * faces: todas as faces da peca (0 frente, 1 e 2 lados, 3 verso). Lados dao a profundidade (SolidRules.depth) e,
-     * com o verso, as texturas das outras paredes.
+     * faces: todas as faces da peca, na ordem de KindRules.roles(kind). kind null = peca antiga (frente, lados, verso).
+     * null = a frente nao vira solido (sem recorte num tipo que nao aceita a foto inteira, ou arquivo ausente).
      */
-    fun solid(ctx: Context, relative: String?, faces: List<String> = emptyList(), smooth: Boolean = true): Textured? {
-        val sides = SolidRules.sideFaces(faces)
-        val (bmp, alpha) = pixels(ctx, relative) ?: return null
-        val s = ShapeRules.shape(alpha, bmp.width, bmp.height) ?: return null
-        val ys = s.points.map { it.y }
-        val frontHeight = (ys.maxOrNull() ?: 0) - (ys.minOrNull() ?: 0)
-        val depth = SolidRules.depth(frontHeight, sides.mapNotNull { sideBox(ctx, it) }) ?: s.depth
-        val mesh = (if (smooth) ShapeRules.solid(s.points, depth) else ShapeRules.lowPoly(s.points, depth)) ?: return null
-        val v = mesh.vertices
-        if (v.isEmpty()) return Textured(mesh, bmp, s.step, s.ox, s.oy, ShapeRules.unit(smooth))
-        val minX = v.minOf { it.x }.toDouble(); val maxX = v.maxOf { it.x }.toDouble()
-        val minY = v.minOf { it.y }.toDouble(); val maxY = v.maxOf { it.y }.toDouble()
-        val minZ = v.minOf { it.z }.toDouble(); val maxZ = v.maxOf { it.z }.toDouble()
-        val back = SolidRules.backIndex(faces.size)?.let { i ->
-            cutout(ctx, faces[i])?.let { (img, b) ->
-                Skin(img, ViewerRules.backPlane(b, doubleArrayOf(minX, minY, maxX, maxY), maxZ))
-            }
+    fun solid(ctx: Context, relative: String?, faces: List<String> = emptyList(), smooth: Boolean = true, kind: String? = null): Textured? {
+        val list = if (faces.isEmpty()) listOfNotNull(relative) else faces
+        val frontPath = relative ?: list.firstOrNull() ?: return null
+        val (bmp, alpha) = pixels(ctx, frontPath) ?: return null
+        val images = ArrayList<Bitmap?>(); val masks = ArrayList<FaceMask?>()
+        images.add(bmp); masks.add(FaceMask(alpha, bmp.width, bmp.height))
+        for (path in list.drop(1)) {
+            val p = pixels(ctx, path)
+            images.add(p?.first); masks.add(p?.let { FaceMask(it.second, it.first.width, it.first.height) })
         }
-        val walls = SolidRules.sideIndices(faces.size).mapIndexed { n, i ->
-            cutout(ctx, faces[i])?.let { (img, b) ->
-                Skin(img, ViewerRules.sidePlane(n == 0, b, doubleArrayOf(minY, maxY), if (n == 0) minX else maxX, doubleArrayOf(minZ, maxZ)))
-            }
+        val plan = SolidPlanner.plan(kind, masks, smooth) ?: return null
+        val skins = HashMap<String, Skin>()
+        for ((role, fp) in plan.planes) {
+            val img = images.getOrNull(fp.first) ?: continue
+            skins[role] = Skin(img, fp.second)
         }
-        return Textured(mesh, bmp, s.step, s.ox, s.oy, ShapeRules.unit(smooth), back, walls.getOrNull(0), walls.getOrNull(1))
+        plan.back?.let { skins[KindRules.BACK] = Skin(backImage(it.mark, it.width, it.height), it.plane) }
+        return Textured(plan.mesh, bmp, plan.shape.step, plan.shape.ox, plan.shape.oy, plan.unit, skins)
     }
 
-    /** Caixa [w,h] da silhueta de uma face lateral; null = arquivo ausente ou foto sem recorte (toda opaca). */
-    private fun sideBox(ctx: Context, relative: String): List<Int>? =
-        cutout(ctx, relative)?.let { listOf(it.second[2], it.second[3]) }
-
-    /** Imagem e caixa alfa [x,y,w,h] de uma face; null = arquivo ausente ou foto sem recorte (toda opaca). */
-    private fun cutout(ctx: Context, relative: String): Pair<Bitmap, IntArray>? {
-        val (bmp, alpha) = pixels(ctx, relative) ?: return null
-        val b = CaptureRules.alphaBounds(alpha, bmp.width, bmp.height) ?: return null
-        if (b.w >= bmp.width && b.h >= bmp.height) return null
-        return bmp to intArrayOf(b.x, b.y, b.w, b.h)
+    /** Verso gerado: fundo escuro com o icone do tipo (KindRules.markShapes). */
+    fun backImage(mark: String, w: Int, h: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val dark = SuuviColor.text.toArgb(); val light = SuuviColor.canvas.toArgb()
+        c.drawColor(dark)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        for (f in KindRules.markShapes(mark, w, h)) {
+            paint.color = if (f[6] == 1) light else dark
+            if (f[0] == 0) {
+                c.drawRoundRect(RectF(f[1].toFloat(), f[2].toFloat(), (f[1] + f[3]).toFloat(), (f[2] + f[4]).toFloat()), f[5].toFloat(), f[5].toFloat(), paint)
+            } else {
+                c.drawCircle(f[1].toFloat(), f[2].toFloat(), f[5].toFloat(), paint)
+            }
+        }
+        return bmp
     }
 
     /** Imagem reduzida (lado maximo MAX_SIDE) e o alfa de cada pixel. */
