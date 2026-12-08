@@ -4,6 +4,8 @@ import SwiftUI
 /// (mover, trocar, remover), regra em FaceRules.actions. Nada de botoes extras sob a miniatura (R2.3/R2.7).
 struct FacesStrip: View {
     let faces: [String]
+    /// Papel de cada casa (KindRules.roles): uma casa por face que o tipo aceita, com o nome dela.
+    var roles: [String] = KindRules.roles(nil)
     var editable = true
     var onMove: (Int, Int) -> Void = { _, _ in }
     var onReplace: (Int) -> Void = { _ in }
@@ -14,10 +16,10 @@ struct FacesStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SuuviSpace.s2) {
-            Text(String(format: NSLocalizedString("faces.title", comment: ""), faces.count, FaceRules.max))
+            Text(String(format: NSLocalizedString("faces.title", comment: ""), faces.count, roles.count))
                 .font(.system(size: 15, weight: .semibold)).foregroundStyle(SuuviColor.textMuted)
             HStack(spacing: SuuviSpace.s2) {
-                ForEach(0..<FaceRules.max, id: \.self) { i in slot(i) }
+                ForEach(0..<roles.count, id: \.self) { i in slot(i) }
             }
             if editable && !faces.isEmpty {
                 Text("faces.hint").font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)

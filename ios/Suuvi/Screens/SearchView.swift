@@ -17,10 +17,12 @@ struct SearchView: View {
     private var results: [SearchItem] { SearchRules.filter(items, query: query, selected: selected) }
 
     var body: some View {
-        // Folha nativa: NavigationStack + .searchable (barra de busca do sistema) + titulo e fechar na barra.
+        // Folha nativa: NavigationStack com titulo e fechar na barra; o campo de busca e o do app, dentro da folha
+        // (a barra .searchable do sistema ficava por baixo do botao fechar e cortada).
         NavigationStack {
             ScrollView {
                 VStack(spacing: SuuviSpace.s4) {
+                    SearchField(text: $query)
                     VStack(spacing: SuuviSpace.s2) {
                         ForEach(Array(SearchRules.chipRows(tags).enumerated()), id: \.offset) { _, row in
                             HStack(spacing: SuuviSpace.s2) {
@@ -45,13 +47,16 @@ struct SearchView: View {
                         }
                     }
                 }
+                // Largura total: sem isto o fundo so cobria a largura do texto "Nenhuma peca encontrada".
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, SuuviSpace.s5)
+                .padding(.top, SuuviSpace.s2)
                 .padding(.bottom, SuuviSpace.s5)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(SuuviColor.bg)
             .navigationTitle("search.title")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("search.field"))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { CloseButton(flat: true) { dismiss() } }
             }

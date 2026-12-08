@@ -4,15 +4,11 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("profileName") private var name = ""
-    @AppStorage("defaultTier") private var tier = SettingsRules.tiers[0]
+    /// Tipo de objeto com que a Captura abre (KindRules.options).
+    @AppStorage("defaultKind") private var defaultKind = KindRules.object
     @AppStorage("showDaily") private var showDaily = true
 
-    private var tierIndex: Binding<Int> {
-        Binding(
-            get: { SettingsRules.tiers.firstIndex(of: tier) ?? 0 },
-            set: { tier = SettingsRules.tiers[$0] }
-        )
-    }
+    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
     private func sectionTitle(_ key: LocalizedStringKey) -> some View {
         Text(key).font(.system(size: 13)).foregroundStyle(SuuviColor.textMuted)
@@ -34,11 +30,10 @@ struct SettingsView: View {
                     }
                 } header: { sectionTitle("settings.profile") }
                 Section {
-                    VStack(alignment: .leading, spacing: SuuviSpace.s2) {
-                        Text("settings.format")
-                        SegmentedPill(options: ["tier.coin", "tier.pin", "tier.magnet"], selection: tierIndex)
+                    Picker("settings.kind", selection: Binding(get: { KindRules.option(defaultKind) }, set: { defaultKind = $0 })) {
+                        ForEach(KindRules.options, id: \.self) { Text(LocalizedStringKey("kind." + $0)).tag($0) }
                     }
-                    .padding(.vertical, SuuviSpace.s1)
+                    .tint(SuuviColor.textMuted)
                     Toggle("settings.daily", isOn: $showDaily).tint(SuuviColor.accent)
                         .onChange(of: showDaily) { Haptics.play(.select) }
                     HStack {
@@ -51,7 +46,7 @@ struct SettingsView: View {
                     HStack {
                         Text("settings.version")
                         Spacer()
-                        Text("0.1.0").foregroundStyle(SuuviColor.textMuted)
+                        Text(version).foregroundStyle(SuuviColor.textMuted)
                     }
                     Text("settings.credits.icons").foregroundStyle(SuuviColor.textMuted)
                     Text("settings.credits.emoji").foregroundStyle(SuuviColor.textMuted)

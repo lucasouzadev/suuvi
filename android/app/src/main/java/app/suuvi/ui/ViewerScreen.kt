@@ -50,24 +50,27 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private class ViewerModel(val mesh: PrismMesh, val texture: ShapeLoader.Textured?, val frame: DoubleArray, val rings: Int)
+/** failed: a peca tem foto, mas ela nao virou solido; mostra o aviso em vez de uma moeda que nao e a peca. */
+private class ViewerModel(val mesh: PrismMesh, val texture: ShapeLoader.Textured?, val frame: DoubleArray, val rings: Int, val failed: Boolean = false)
 
 /** Visualizador 3D da peca: a malha e projetada e sombreada em Canvas; arrastar gira, pinca da zoom. */
 @Composable
-fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Boolean = false, embedded: Boolean = false, faces: List<String> = emptyList()) {
+fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Boolean = false, embedded: Boolean = false, faces: List<String> = emptyList(), kind: String? = null) {
     var yaw by remember { mutableDoubleStateOf(-30.0) }
     var pitch by remember { mutableDoubleStateOf(20.0) }
     var scale by remember { mutableDoubleStateOf(1.0) }
     val context = androidx.compose.ui.platform.LocalContext.current
     // Suave (Chaikin + bevel) ou low-poly (facetado); a escolha fica guardada. startLow: so o CI.
     var smooth by remember { androidx.compose.runtime.mutableStateOf(if (startLow) false else Prefs.viewerSmooth(context)) }
-    // Recorte salvo da peca; sem recorte (foto opaca ou so emoji) cai na moeda de reserva.
-    // Montado fora da thread da interface; recarrega quando a imagem, as faces ou o modo mudam (R2.1).
-    // faces: todas as faces (0 frente, 1 e 2 lados, 3 verso): profundidade e texturas das outras paredes.
-    val model by produceState<ViewerModel?>(null, image, faces, smooth) {
+    // Solido da peca pelo tipo (KindRules). So emoji (sem foto): moeda de exemplo. Com foto que nao virou solido: aviso.
+    // Montado fora da thread da interface; recarrega quando a imagem, as faces, o tipo ou o modo mudam (R2.1).
+    val model by produceState<ViewerModel?>(null, image, faces, kind, smooth) {
         value = withContext(Dispatchers.Default) {
             val rings = if (smooth) 4 else 2
-            val solid = ShapeLoader.solid(context, image, faces, smooth)
+            val solid = ShapeLoader.solid(context, image, faces, smooth, kind)
+            if (solid == null && (image != null || faces.isNotEmpty())) {
+                return@withContext ViewerModel(PrismMesh(emptyList(), emptyList()), null, doubleArrayOf(0.0, 0.0, 0.0, 1.0), rings, failed = true)
+            }
             val mesh = solid?.mesh ?: SampleShape.coinMesh(smooth)
             // Foto do recorte aplicada na face frontal; sem tampa em z = 0 (ou sem recorte) fica cor lisa.
             val texture = solid?.takeIf { MeshRules.frontCap(it.mesh, rings).isNotEmpty() }
@@ -135,7 +138,8 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
                 val depth = (a[2] + b[2] + c[2]) / 3
                 if (texture != null) {
                     val mx = nx * cy - (-ny * sp + nz * cp) * sy                         // normal x de volta ao espaco da malha
-                    val r = ViewerRules.region(t.toIntArray(), ring, rings, mx)
+                    val my = ny * cp + nz * sp                                           // normal y de volta ao espaco da malha
+                    val r = ViewerRules.region(t.toIntArray(), ring, rings, mx, my)
                     if (skinOf(r, texture) != null) {
                         val e = areas.getOrPut(r) { Area() }
                         t.forEachIndexed { i, idx ->
@@ -188,6 +192,11 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
                 drawPath(path, color, style = Stroke(width = 0.5f))
             }
         }
+        if (model?.failed == true) Text(
+            stringResource(R.string.viewer_failed),
+            Modifier.fillMaxWidth().padding(vertical = SuuviSpace.s4),
+            fontSize = 15.sp, color = SuuviColor.textMuted, textAlign = TextAlign.Center,
+        )
         if (!embedded) Text(
             stringResource(R.string.viewer_hint),
             Modifier.fillMaxWidth().padding(vertical = SuuviSpace.s4),
@@ -199,8 +208,5 @@ fun ViewerScreen(title: String, image: String?, onBack: () -> Unit, startLow: Bo
 /** Foto de cada regiao (a frente usa o plano de frontAffine; o plano dela fica vazio). */
 private fun skinOf(region: String, tex: ShapeLoader.Textured): ShapeLoader.Skin? = when (region) {
     "front" -> ShapeLoader.Skin(tex.image, DoubleArray(0))
-    "back" -> tex.back
-    "left" -> tex.left
-    "right" -> tex.right
-    else -> null
+    else -> tex.skins[region]
 }

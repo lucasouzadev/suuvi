@@ -1,0 +1,18 @@
+{
+  "_about": "Casos compartilhados dos formatos de peca. polaroid: a partir da foto (largura x altura em pixels): lado = menor lado; recorte quadrado centrado (cropX = (w-lado)/2, cropY = (h-lado)/2, divisao inteira); margem = (lado*57+500)/1000; base = (lado*297+500)/1000; raio = (lado*20+500)/1000 (tudo divisao inteira); cartao = (lado+2*margem) x (lado+margem+base); foto em (margem, margem) com lado x lado. Largura ou altura <= 0 = nulo. normalize: valor salvo -> formato; so \"polaroid\" e \"cutout\" valem, vazio ou desconhecido = cutout.",
+  "polaroid": [
+    {"name": "quadrada 1000", "width": 1000, "height": 1000, "expect": {"cropX": 0, "cropY": 0, "side": 1000, "cardW": 1114, "cardH": 1354, "margin": 57, "bottom": 297, "radius": 20}},
+    {"name": "paisagem 1600x1200", "width": 1600, "height": 1200, "expect": {"cropX": 200, "cropY": 0, "side": 1200, "cardW": 1336, "cardH": 1624, "margin": 68, "bottom": 356, "radius": 24}},
+    {"name": "retrato 1200x1600", "width": 1200, "height": 1600, "expect": {"cropX": 0, "cropY": 200, "side": 1200, "cardW": 1336, "cardH": 1624, "margin": 68, "bottom": 356, "radius": 24}},
+    {"name": "quase quadrada 801x800", "width": 801, "height": 800, "expect": {"cropX": 0, "cropY": 0, "side": 800, "cardW": 892, "cardH": 1084, "margin": 46, "bottom": 238, "radius": 16}},
+    {"name": "pequena 100x100", "width": 100, "height": 100, "expect": {"cropX": 0, "cropY": 0, "side": 100, "cardW": 112, "cardH": 136, "margin": 6, "bottom": 30, "radius": 2}},
+    {"name": "largura zero", "width": 0, "height": 500, "expect": null},
+    {"name": "altura negativa", "width": 500, "height": -1, "expect": null}
+  ],
+  "normalize": [
+    {"stored": "polaroid", "expect": "polaroid"},
+    {"stored": "cutout", "expect": "cutout"},
+    {"stored": "", "expect": "cutout"},
+    {"stored": "pin", "expect": "cutout"}
+  ]
+}

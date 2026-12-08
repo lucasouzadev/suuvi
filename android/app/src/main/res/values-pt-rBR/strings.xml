@@ -72,6 +72,10 @@
     <string name="capture_caption">(até 4 fotos: frente, lados, verso)</string>
     <string name="capture_count">Fotos: %1$d/%2$d</string>
     <string name="capture_lift">Recortar</string>
+    <string name="format_cutout">Recorte</string>
+    <string name="format_polaroid">Polaroid</string>
+    <string name="capture_polaroid">Criar Polaroid</string>
+    <string name="capture_composing">Compondo…</string>
     <string name="capture_lifting">Recortando…</string>
     <string name="capture_create">Criar peça</string>
     <string name="capture_add">Adicionar foto</string>
@@ -108,4 +112,21 @@
     <string name="folder_place">Lugar</string>
     <string name="folder_date">Data</string>
     <string name="folder_save">Salvar</string>
+    <string name="kind_object">Objeto</string>
+    <string name="kind_coin">Moeda</string>
+    <string name="kind_card">Carta</string>
+    <string name="kind_polaroid">Polaroid</string>
+    <string name="kind_puzzle">Quebra-cabeça</string>
+    <string name="kind_cube">Cubo</string>
+    <string name="role_front">Frente</string>
+    <string name="role_back">Verso</string>
+    <string name="role_left">Lado esq.</string>
+    <string name="role_right">Lado dir.</string>
+    <string name="role_top">Topo</string>
+    <string name="role_bottom">Base</string>
+    <string name="capture_caption_kind">Até %1$d fotos: %2$s</string>
+    <string name="capture_caption_single">1 foto: a frente. O verso é gerado.</string>
+    <string name="capture_build_failed">Não deu para montar o 3D: o objeto da frente não foi recortado. Tente outra foto da frente ou outro tipo.</string>
+    <string name="viewer_failed">Não deu para montar o 3D desta peça. Troque a foto da frente na edição.</string>
+    <string name="settings_kind">Tipo padrão</string>
 </resources>
