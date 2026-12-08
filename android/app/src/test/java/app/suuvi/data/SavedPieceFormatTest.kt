@@ -51,4 +51,13 @@ class SavedPieceFormatTest {
         assertNull(p!!.format)
         assertEquals("cutout", FormatRules.normalize(p.format))
     }
+
+    @Test
+    fun kindIsStoredAndOldPieceHasNone() = runBlocking {
+        dao.insertSavedPiece(SavedPiece("p3", "f1", 3, "Dado", "lisboa", null, "🪙", null, 3L, kind = "cube"))
+        dao.insertSavedPiece(SavedPiece("p4", "f1", 4, "Antiga", "lisboa", null, "🪙", null, 4L))
+        assertEquals("cube", dao.savedPiece("p3")!!.kind)
+        assertNull(dao.savedPiece("p4")!!.kind)
+        assertEquals(app.suuvi.domain.KindRules.roles(null), app.suuvi.domain.KindRules.roles(dao.savedPiece("p4")!!.kind))
+    }
 }

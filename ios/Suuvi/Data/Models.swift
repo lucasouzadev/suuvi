@@ -111,8 +111,11 @@ final class SavedPiece {
     var lon: Double?
     /// Formato da peca ("cutout" ou "polaroid", FormatRules); nil = cutout (pecas antigas).
     var format: String?
+    /// Tipo de objeto ("object", "coin", "card", "puzzle", "cube", KindRules); nil = peca antiga (frente, lados, verso).
+    /// Opcional: o SwiftData migra sozinho (coluna nova vazia).
+    var kind: String?
 
-    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil, lat: Double? = nil, lon: Double? = nil, format: String? = nil) {
+    init(folderId: String, number: Int, title: String, place: String, tag: String?, note: String? = nil, emoji: String = "🪙", imagePath: String? = nil, faces: String? = nil, lat: Double? = nil, lon: Double? = nil, format: String? = nil, kind: String? = nil) {
         self.id = UUID()
         self.folderId = folderId
         self.number = number
@@ -126,6 +129,7 @@ final class SavedPiece {
         self.lat = lat
         self.lon = lon
         self.format = format
+        self.kind = kind
         self.createdAt = Date()
     }
 }
