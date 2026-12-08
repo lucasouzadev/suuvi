@@ -14,6 +14,7 @@ struct ShelfView: View {
     }
     private let gridColumns = [GridItem(.flexible(), spacing: SuuviSpace.s3), GridItem(.flexible(), spacing: SuuviSpace.s3)]
     var onSearch: () -> Void = {}
+    var onMural: () -> Void = {}
     var onOpen: (String) -> Void = { _ in }
 
     @Query private var saved: [SavedPiece]
@@ -37,7 +38,7 @@ struct ShelfView: View {
 
     var body: some View {
         VStack(spacing: SuuviSpace.s4) {
-            HeaderBar(title: "shelf.title", onSettings: onSettings, onFolders: onFolders, onSearch: onSearch)
+            HeaderBar(title: "shelf.title", onSettings: onSettings, onFolders: onFolders, onSearch: onSearch, onMural: onMural)
             if showDaily, let daily { DailyCard(pick: daily) }
             SegmentedPill(options: ["shelf.segment.collection", "shelf.segment.received"],
                           selection: $segment)
