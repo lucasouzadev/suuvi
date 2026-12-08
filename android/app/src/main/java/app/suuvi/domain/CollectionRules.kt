@@ -5,6 +5,8 @@ data class PieceItem(val id: String, val title: String, val emoji: String, val i
     val saved: Boolean = false,
     /** Faces da peca (FaceRules.decode); vazio = so imagePath. */
     val faces: List<String> = emptyList(),
+    /** Tipo de objeto (KindRules); null = peca antiga ou exemplo. */
+    val kind: String? = null,
 )
 
 data class CollectionDetail(val folder: FolderItem, val status: SouvenirStatus, val pieces: List<PieceItem>)

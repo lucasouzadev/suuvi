@@ -73,7 +73,7 @@ fun CollectionScreen(id: String, onBack: () -> Unit, onAdd: () -> Unit = {}, sta
         place = stored?.place ?: base.folder.place,
         lastUsedEpochDay = app.suuvi.domain.FolderRules.lastUsed(stored?.baseEpochDay ?: base.folder.lastUsedEpochDay, saved.map { ShelfRules.epochDay(it.createdAt) }),
     )
-    val d = base.copy(folder = folder, pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces)) })
+    val d = base.copy(folder = folder, pieces = base.pieces + saved.map { PieceItem(it.id, it.title, it.emoji, it.imagePath, saved = true, faces = app.suuvi.domain.FaceRules.decode(it.faces), kind = it.kind) })
     val filled = CollectionRules.slots(d.pieces.size)
     var showProfile by rememberSaveable { mutableStateOf(startProfile) }
     var menuFor by remember { mutableStateOf<String?>(null) }

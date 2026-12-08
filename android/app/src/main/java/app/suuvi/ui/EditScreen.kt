@@ -53,7 +53,7 @@ import app.suuvi.ui.components.PillField
 
 /** Edicao de peca: cascata a esquerda, tres campos em pilula a direita, botao que muda de rotulo ao salvar. */
 @Composable
-fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = false, image: String? = null, pieceId: String? = null, onBack: () -> Unit) {
+fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = false, image: String? = null, pieceId: String? = null, format: String? = null, kind: String? = null, onBack: () -> Unit) {
     val haptics = app.suuvi.design.rememberHaptics()
     var title by rememberSaveable { mutableStateOf(if (preset) "Moeda de Lisboa" else "") }
     var place by rememberSaveable { mutableStateOf(if (preset) "lisboa" else "") }
@@ -65,6 +65,10 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
     var locating by rememberSaveable { mutableStateOf(false) }
     var locationFailed by rememberSaveable { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(preset) }
+    // Tipo de objeto escolhido na Captura (KindRules); na edicao vem da peca salva. Limita quantas faces cabem.
+    var pieceKind by rememberSaveable { mutableStateOf(kind) }
+    // Nome da colecao como o usuario deixou (SavedFolder); sem registro, o nome de exemplo.
+    var folderName by rememberSaveable { mutableStateOf<String?>(null) }
     // Imagem guardada da peca (topo da cascata); com "@sample" (so CI) so existe depois de salvar.
     // Faces da peca como texto "a|b|c" (FaceRules); a primeira e a capa.
     var facesText by rememberSaveable { mutableStateOf<String?>(if (image == "@sample") null else image) }
@@ -83,7 +87,10 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
     androidx.compose.runtime.LaunchedEffect(pieceId) {
         if (pieceId == null) return@LaunchedEffect
         val found = if (pieceId == "first") firstSaved(dao, folderId) else dao.savedPiece(pieceId)
-        found?.let { title = it.title; place = it.place; lat = it.lat; lon = it.lon; tag = it.tag ?: ""; note = it.note ?: ""; val f = it.faces ?: it.imagePath; facesText = f; originalFaces = f; editing = it }
+        found?.let { title = it.title; place = it.place; lat = it.lat; lon = it.lon; tag = it.tag ?: ""; note = it.note ?: ""; val f = it.faces ?: it.imagePath; facesText = f; originalFaces = f; pieceKind = it.kind; editing = it }
+    }
+    androidx.compose.runtime.LaunchedEffect(folderId) {
+        folderName = dao.savedFolder(folderId)?.name
     }
 
     // Nova face: foto da galeria -> recorte no aparelho -> entra em faces.
@@ -98,7 +105,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 if (runCatching { app.suuvi.services.ObjectLifter.lift(context, f, out) }.isSuccess) "cutouts/" + out.name else "photos/" + f.name
             } ?: return@launch
             val cur = FaceRules.decode(facesText)
-            facesText = FaceRules.encode(if (target >= 0) FaceRules.replace(cur, target, rel) else FaceRules.add(cur, rel))
+            facesText = FaceRules.encode(if (target >= 0) FaceRules.replace(cur, target, rel) else FaceRules.add(cur, rel, app.suuvi.domain.KindRules.maxFaces(pieceKind)))
         }
     }
     fun pickFace(index: Int) {
@@ -147,7 +154,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 app.suuvi.data.SavedPiece(
                     java.util.UUID.randomUUID().toString(), folderId, p.number, p.title, p.place, p.tag, "🪙", img,
                     System.currentTimeMillis(), p.note,
-                    FaceRules.encode(list), lat, lon,
+                    FaceRules.encode(list), lat, lon, format, pieceKind,
                 ),
             )
             facesText = FaceRules.encode(list)
@@ -206,7 +213,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                 // Com foto: ela vem inteira na frente, campos embaixo ocupando a tela.
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SuuviSpace.s7)) {
                     HeroStack(img, cascade.take(2))
-                    FacesStrip(faces, editable = !saved, onMove = { a, b -> facesText = FaceRules.encode(FaceRules.move(faces, a, b)) },
+                    FacesStrip(faces, editable = !saved, roles = app.suuvi.domain.KindRules.roles(pieceKind), onMove = { a, b -> facesText = FaceRules.encode(FaceRules.move(faces, a, b)) },
                         onReplace = { pickFace(it) }, onRemove = { facesText = FaceRules.encode(FaceRules.remove(faces, it)) }, onAdd = { pickFace(-1) })
                     fields(Modifier.fillMaxWidth())
                 }
@@ -222,7 +229,7 @@ fun EditScreen(folderId: String, preset: Boolean = false, autoCreate: Boolean = 
                     verticalArrangement = Arrangement.spacedBy(SuuviSpace.s2),
                 ) {
                     Text(stringResource(R.string.edit_saved_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = SuuviColor.text, textAlign = TextAlign.Center)
-                    Text(stringResource(R.string.edit_saved_body, detail?.folder?.name ?: ""), fontSize = 17.sp, color = SuuviColor.text, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.edit_saved_body, folderName ?: detail?.folder?.name ?: ""), fontSize = 17.sp, color = SuuviColor.text, textAlign = TextAlign.Center)
                     Text(stringResource(R.string.edit_saved_hint), fontSize = 15.sp, color = SuuviColor.textMuted, textAlign = TextAlign.Center)
                 }
             }

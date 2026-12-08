@@ -9,6 +9,8 @@ struct PieceItem: Identifiable {
     var saved: Bool = false
     /// Faces da peca (FaceRules.decode); vazio = so imagePath.
     var faces: [String] = []
+    /// Tipo de objeto (KindRules); nil = peca antiga.
+    var kind: String? = nil
 }
 
 struct CollectionDetail {
